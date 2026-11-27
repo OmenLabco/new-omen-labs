@@ -20,3 +20,10 @@ export const CUTOUTS = {
 };
 
 export const cutoutFor = (image) => (image && CUTOUTS[image]) || null;
+
+// Same cutouts with the blue studio cast removed (scripts/gen-neutral-cutouts.py).
+// Used only by the product page deal cards + kit row.
+export const neutralCutoutFor = (image) => {
+  const cut = cutoutFor(image);
+  return cut ? cut.replace('/cutouts/', '/cutouts-neutral/') : null;
+};
