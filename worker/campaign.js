@@ -83,7 +83,7 @@ async function pendingRecipients(env) {
 export async function campaignPreview(request, env) {
   if (!env.RESEND_API_KEY) return json({ error: 'Email is not configured.' }, 500);
   const msg = await buildMessage(env, OWNER_REVIEW_EMAIL);
-  const ok = await sendEmail(env, { to: OWNER_REVIEW_EMAIL, subject: `[TEST] ${msg.subject}`, html: msg.html, headers: msg.headers });
+  const ok = await sendEmail(env, { to: OWNER_REVIEW_EMAIL, subject: msg.subject, html: msg.html, headers: msg.headers });
   return json({ ok, to: OWNER_REVIEW_EMAIL });
 }
 
