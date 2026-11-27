@@ -4,7 +4,7 @@
 //   DB               - D1 database binding (optional; orders saved if present)
 //   RESEND_API_KEY   - Resend API key (optional; emails sent if present)
 //   ORDER_TO_EMAIL   - owner notification inbox (default: support@omenlabs.co)
-//   ORDER_FROM_EMAIL - verified sender (default: Omen Labs <orders@omenlabs.co>)
+//   ORDER_FROM_EMAIL - verified sender (default: Omen Labs <support@omenlabs.co>)
 
 import { renderImageEmail, renderOwnerNotification, sendEmail, orderSubject } from './email.js';
 import { signOrder, verifyOrder } from './token.js';

@@ -444,7 +444,7 @@ export function renderRestockBack({ productName, url }) {
 // Helper to send via Resend
 export async function sendEmail(env, { to, subject, html, replyTo, headers }) {
   if (!env.RESEND_API_KEY) return false;
-  const from = env.ORDER_FROM_EMAIL || 'Omen Labs <orders@omenlabs.co>';
+  const from = env.ORDER_FROM_EMAIL || 'Omen Labs <support@omenlabs.co>';
   try {
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',

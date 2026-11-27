@@ -112,7 +112,7 @@ export async function campaignSend(request, env) {
   if (!isBlackFriday()) return json({ error: 'The Black Friday sale window has ended, so this email can no longer be sent.' }, 400);
 
   const pending = (await pendingRecipients(env)).slice(0, PER_REQUEST);
-  const from = env.ORDER_FROM_EMAIL || 'Omen Labs <orders@omenlabs.co>';
+  const from = env.ORDER_FROM_EMAIL || 'Omen Labs <support@omenlabs.co>';
   let sent = 0, failed = 0;
   for (let i = 0; i < pending.length; i += BATCH) {
     const chunk = pending.slice(i, i + BATCH);
