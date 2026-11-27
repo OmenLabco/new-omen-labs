@@ -155,9 +155,10 @@ export async function processOrder(body, env, opts = {}) {
   if (!customer.name || !customer.email || !customer.address || !customer.city || !customer.zip) {
     return json({ error: 'Missing required shipping fields.' }, 400);
   }
-  // Compliance: a named company / organization is required on every order.
-  if (!String(customer.company_name || '').trim()) {
-    return json({ error: 'Company / organization name is required.' }, 400);
+  // Compliance: every order declares research or institution use. (The free-text
+  // company name was dropped by the owner; company_name is still stored if sent.)
+  if (!String(customer.company || '').trim()) {
+    return json({ error: 'Please select research or institution use.' }, 400);
   }
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     return json({ error: 'Cart is empty.' }, 400);

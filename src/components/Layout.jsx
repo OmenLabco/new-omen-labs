@@ -11,9 +11,12 @@ import CartDock from './CartDock';
 import SupportWidget from './SupportWidget';
 import EmailCapturePopup from './EmailCapturePopup';
 import SocialProof from './SocialProof';
+import { isBlackFriday } from '@/data/blackFriday';
 
 export default function Layout() {
   const location = useLocation();
+  // Site-wide promo bar during the sale window (not on admin pages).
+  const promoBar = isBlackFriday() && !location.pathname.startsWith('/admin');
   // Scroll to top whenever the route (path) changes
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -120,7 +123,9 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-background">
       <ScrollProgress />
-      <Navbar cartCount={cartItems.reduce((s, i) => s + i.quantity, 0)} onCartOpen={() => setCartOpen(true)} />
+      <Navbar cartCount={cartItems.reduce((s, i) => s + i.quantity, 0)} onCartOpen={() => setCartOpen(true)} promo={promoBar} />
+      {/* Same height as the promo bar inside the fixed nav, so no page content hides under it. */}
+      {promoBar && <div className="h-9" aria-hidden="true" />}
       <main>
         <Outlet context={{ cartItems, loadCart }} />
       </main>

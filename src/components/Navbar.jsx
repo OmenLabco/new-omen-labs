@@ -13,7 +13,9 @@ const LINKS = [
   { label: 'FAQ', to: '/faq' },
 ];
 
-export default function Navbar({ cartCount = 0, onCartOpen }) {
+// The promo bar adds 36px above the 68px nav row; the menu overlay and dropdown
+// are positioned against the nav, so they shift down with it.
+export default function Navbar({ cartCount = 0, onCartOpen, promo = false }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [me, setMe] = useState(null); // { name, affiliate:{enrolled,code} } or null
@@ -37,6 +39,18 @@ export default function Navbar({ cartCount = 0, onCartOpen }) {
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-[120] transition-all duration-300 ${scrolled ? 'bg-white/85 backdrop-blur-xl border-b border-border shadow-[0_6px_30px_-18px_rgba(20,30,80,.35)]' : 'bg-transparent'}`}>
+      {promo && (
+        <Link to="/catalog" className="block h-9 bg-gradient-to-r from-[#0a0e1a] via-[#16245a] to-[#0a0e1a] text-white hover:brightness-125 transition">
+          <div className="max-w-7xl mx-auto h-full px-4 flex items-center justify-center gap-2 text-[11px] sm:text-[13px] font-medium whitespace-nowrap overflow-hidden">
+            <span className="font-mono uppercase tracking-[0.2em] text-[#7ea4ff] text-[10px] sm:text-[11px]">Black Friday</span>
+            <span className="hidden sm:inline text-white/40">·</span>
+            <span className="hidden sm:inline">Buy one, get one free + 60% off 10-vial kits</span>
+            <span className="sm:hidden">BOGO + 60% off kits</span>
+            <span className="hidden md:inline text-white/50">· ends Sunday</span>
+            <span className="underline underline-offset-2 decoration-white/40">Shop now →</span>
+          </div>
+        </Link>
+      )}
       <div className="max-w-7xl mx-auto px-5 sm:px-6 h-[68px] flex items-center justify-between">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-3 group">
@@ -80,12 +94,12 @@ export default function Navbar({ cartCount = 0, onCartOpen }) {
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setOpen(false)}
-              className="fixed inset-0 top-[68px] bg-black/40 backdrop-blur-sm z-[110]"
+              className={`fixed inset-0 ${promo ? 'top-[104px]' : 'top-[68px]'} bg-black/40 backdrop-blur-sm z-[110]`}
             />
             <motion.div
               initial={{ opacity: 0, y: -14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -14, scale: 0.98 }}
               transition={{ duration: 0.28, ease: [0.2, 0.7, 0.3, 1] }}
-              className="absolute right-4 sm:right-6 top-[64px] w-[300px] max-w-[calc(100vw-32px)] z-[115] rounded-2xl border border-line-d bg-[#0a0a0b] text-white p-3.5 shadow-2xl"
+              className={`absolute right-4 sm:right-6 ${promo ? 'top-[100px]' : 'top-[64px]'} w-[300px] max-w-[calc(100vw-32px)] z-[115] rounded-2xl border border-line-d bg-[#0a0a0b] text-white p-3.5 shadow-2xl`}
               style={{ borderColor: '#2a2b2f' }}
             >
               <p className="font-mono text-[9px] tracking-[0.22em] uppercase text-white/40 px-3 pt-2 pb-1">Browse</p>

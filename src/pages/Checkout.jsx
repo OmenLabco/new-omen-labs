@@ -39,42 +39,39 @@ const PAY_META = {
 };
 const SHIP_META = { ground: Truck, first: Zap, pickup: Store };
 
+// Compact 6-column grid. m = columns on phones, span = columns on sm+ screens.
+// Country is US-only and defaults in form state, so it isn't asked.
 const SHIPPING_FIELDS = [
-  { name: 'name', label: 'Full Name', required: true, half: true },
-  { name: 'email', label: 'Email', required: true, half: true, type: 'email' },
-  { name: 'company', label: 'Research Use / Institution Type', required: true, options: [
-    'University / Academic Research',
-    'Research Laboratory',
-    'Biotech / Pharmaceutical Company',
-    'Medical / Clinical Research',
-    'Analytical / Testing Lab',
-    'Independent Researcher',
-    'Other Research Use',
-  ] },
-  { name: 'company_name', label: 'Company / Organization Name', required: true },
-  { name: 'phone', label: 'Phone (optional)', half: true },
-  { name: 'country', label: 'Country', half: true },
-  { name: 'address', label: 'Address', required: true },
-  { name: 'address2', label: 'Apt / Suite (optional)' },
-  { name: 'city', label: 'City', required: true, third: true },
-  { name: 'state', label: 'State', third: true },
-  { name: 'zip', label: 'ZIP', required: true, third: true },
+  { name: 'name', label: 'Full Name', required: true, m: 6, span: 3 },
+  { name: 'email', label: 'Email', required: true, m: 6, span: 3, type: 'email' },
+  { name: 'company', label: 'Research or Institution Use', placeholder: 'Select one', required: true, m: 6, span: 3, options: ['Research use', 'Institution use'] },
+  { name: 'phone', label: 'Phone (optional)', m: 6, span: 3, type: 'tel' },
+  { name: 'address', label: 'Address', required: true, m: 4, span: 4 },
+  { name: 'address2', label: 'Apt / Suite', m: 2, span: 2 },
+  { name: 'city', label: 'City', required: true, m: 6, span: 2 },
+  { name: 'state', label: 'State', m: 3, span: 2 },
+  { name: 'zip', label: 'ZIP', required: true, m: 3, span: 2 },
 ];
 
 const BILLING_FIELDS = [
-  { name: 'name', label: 'Full Name', required: true, half: true },
-  { name: 'country', label: 'Country', half: true },
-  { name: 'address', label: 'Address', required: true },
-  { name: 'address2', label: 'Apt / Suite (optional)' },
-  { name: 'city', label: 'City', required: true, third: true },
-  { name: 'state', label: 'State', third: true },
-  { name: 'zip', label: 'ZIP', required: true, third: true },
+  { name: 'name', label: 'Full Name', required: true, m: 6, span: 6 },
+  { name: 'address', label: 'Address', required: true, m: 4, span: 4 },
+  { name: 'address2', label: 'Apt / Suite', m: 2, span: 2 },
+  { name: 'city', label: 'City', required: true, m: 6, span: 2 },
+  { name: 'state', label: 'State', m: 3, span: 2 },
+  { name: 'zip', label: 'ZIP', required: true, m: 3, span: 2 },
 ];
+// Card / Apple Pay / Google Pay is the only checkout for now. Flip to true to
+// bring back the Cash App / Zelle / crypto / PayPal / invoice picker.
+const SHOW_PAYMENT_PICKER = false;
 
-const colClass = (f) => (f.third ? 'sm:col-span-2' : f.half ? 'sm:col-span-3' : 'sm:col-span-6');
+// Literal class names so Tailwind keeps them.
+const MSPAN = { 2: 'col-span-2', 3: 'col-span-3', 4: 'col-span-4', 6: 'col-span-6' };
+const SPAN = { 2: 'sm:col-span-2', 3: 'sm:col-span-3', 4: 'sm:col-span-4', 6: 'sm:col-span-6' };
+const colClass = (f) => `${MSPAN[f.m || 6]} ${SPAN[f.span || 6]}`;
 const inputClass =
-  'w-full h-11 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30';
-const labelClass = 'block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5';
+  'w-full h-10 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30';
+const labelClass = 'block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-1';
 // Zelle recipient shown to customers (keep in sync with worker/order.js ZELLE_HANDLE)
 const ZELLE_HANDLE = '“omenlabs” — Zelle to (509) 842-7930';
 // Cash App $cashtag shown to customers (keep in sync with worker/order.js CASHAPP_HANDLE)
@@ -156,7 +153,7 @@ function loadSquareSdk(env) {
   });
 }
 
-function SquarePayBox({ cfg, amount, ready, getPayload, onSuccess }) {
+function SquarePayBox({ cfg, amount, ready, getPayload, onSuccess, onFallback }) {
   const cardRef = useRef(null);
   const appleRef = useRef(null);
   const googleRef = useRef(null);
@@ -169,6 +166,9 @@ function SquarePayBox({ cfg, amount, ready, getPayload, onSuccess }) {
   const [wallets, setWallets] = useState({ apple: false, google: false });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  // Set when the on-page card form can't load (blocker, network, insecure
+  // context) — card checkout is the only option, so offer Square's hosted page.
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -197,7 +197,7 @@ function SquarePayBox({ cfg, amount, ready, getPayload, onSuccess }) {
         } catch {}
         if (!cancelled) { setWallets(found); setLoaded(true); }
       } catch {
-        if (!cancelled) setMsg('Card payments could not load. Please refresh, or choose another payment method.');
+        if (!cancelled) setFailed(true);
       }
     })();
     return () => {
@@ -239,6 +239,17 @@ function SquarePayBox({ cfg, amount, ready, getPayload, onSuccess }) {
     }
   };
 
+  if (failed) {
+    return (
+      <div className="mt-6">
+        <p className="text-sm text-muted-foreground mb-3">The card form couldn’t load in this browser. You can still pay securely on Square’s checkout page.</p>
+        <Button type="button" disabled={busy} onClick={async () => { setBusy(true); await onFallback?.(); setBusy(false); }} className="w-full h-12 text-sm font-medium tracking-wide">
+          {busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Opening secure checkout…</> : `Pay $${Number(amount).toFixed(2)} on Square’s secure page`}
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="mt-6">
       <style>{`.omen-apple-pay{-webkit-appearance:-apple-pay-button;-apple-pay-button-type:plain;-apple-pay-button-style:black;display:block;width:100%;height:48px;border-radius:9999px;cursor:pointer}`}</style>
@@ -276,7 +287,8 @@ export default function Checkout() {
   const [form, setForm] = useState({ country: 'United States' });
   const [billing, setBilling] = useState({ country: 'United States' });
   const [billingSame, setBillingSame] = useState(true);
-  const [payment, setPayment] = useState('');
+  const [payment, setPayment] = useState(SHOW_PAYMENT_PICKER ? '' : 'square');
+  const [showNotes, setShowNotes] = useState(false);
   const [paypalCfg, setPaypalCfg] = useState(null);
   const [squareCfg, setSquareCfg] = useState(null);
   const [copiedPay, setCopiedPay] = useState('');
@@ -392,7 +404,7 @@ export default function Checkout() {
   // so real customers never see a test button that can't complete. Live = always.
   const paypalTestUnlock = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('paypaltest') === '1';
   const paypalAvailable = !!(paypalCfg?.enabled && paypalCfg?.clientId && paypalEligible && (paypalCfg?.env === 'live' || paypalTestUnlock));
-  const paypalFormReady = !!(form.name && form.email && form.company && form.company_name && shipMethod && (shipMethod === 'pickup' || (form.address && form.city && form.zip)));
+  const paypalFormReady = !!(form.name && form.email && form.company && shipMethod && (shipMethod === 'pickup' || (form.address && form.city && form.zip)));
   const onPaypalSuccess = (orderNumber) => {
     cart.clear();
     loadCart();
@@ -405,7 +417,7 @@ export default function Checkout() {
   // without it we fall back to the hosted Square page via handleSubmit.
   const squareEmbedded = squareAvailable && !!squareCfg?.applicationId && !!squareCfg?.locationId;
   // The server requires a full address even for pickup, so the card form does too.
-  const cardFormReady = !!(items.length && form.name && form.email && form.company && form.company_name
+  const cardFormReady = !!(items.length && form.name && form.email && form.company
     && form.address && form.city && form.zip && shipMethod);
   const cardPayload = () => ({
     customer: { ...form, notes },
@@ -750,7 +762,8 @@ export default function Checkout() {
           </div>
         </div>
 
-        {/* Payment method */}
+        {/* Payment method (hidden while card checkout is the only option) */}
+        {SHOW_PAYMENT_PICKER && (
         <div className="p-6 rounded-2xl border border-border bg-card mb-6">
           <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-5">Payment Method</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -802,11 +815,12 @@ export default function Checkout() {
             </p>
           )}
         </div>
+        )}
 
         {/* Shipping + billing + submit */}
-        <form onSubmit={handleSubmit} className="p-6 rounded-2xl border border-border bg-card">
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-5">Shipping Details</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 rounded-2xl border border-border bg-card">
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-4">Shipping Details</h2>
+          <div className="grid grid-cols-6 gap-x-3 gap-y-3">
             {SHIPPING_FIELDS.map((f) => {
               const lockEmail = f.name === 'email' && !!account?.email;
               return (
@@ -814,7 +828,7 @@ export default function Checkout() {
                 <label className={labelClass}>{f.label}{lockEmail && ' (account)'}</label>
                 {f.options ? (
                   <select name={f.name} required={f.required} value={form[f.name] || ''} onChange={handleChange} className={inputClass}>
-                    <option value="" disabled>Select…</option>
+                    <option value="" disabled>{f.placeholder || 'Select…'}</option>
                     {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 ) : lockEmail ? (
@@ -824,20 +838,27 @@ export default function Checkout() {
                 )}
               </div>
             );})}
-            <div className="sm:col-span-6">
-              <label className={labelClass}>Order Notes (optional)</label>
-              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+            <div className="col-span-6">
+              {showNotes || notes ? (
+                <>
+                  <label className={labelClass}>Order Notes (optional)</label>
+                  <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+                </>
+              ) : (
+                <button type="button" onClick={() => setShowNotes(true)} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+                  + Add order notes
+                </button>
+              )}
             </div>
           </div>
 
           {/* Billing */}
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mt-8 mb-4">Billing Address</h2>
-          <label className="flex items-center gap-2 mb-4 cursor-pointer select-none">
+          <label className="flex items-center gap-2 mt-5 mb-1 cursor-pointer select-none">
             <input type="checkbox" checked={billingSame} onChange={(e) => setBillingSame(e.target.checked)} className="h-4 w-4 accent-primary" />
             <span className="text-sm text-muted-foreground">Billing address same as shipping</span>
           </label>
           {!billingSame && (
-            <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
+            <div className="grid grid-cols-6 gap-3 mt-3">
               {BILLING_FIELDS.map((f) => (
                 <div key={f.name} className={colClass(f)}>
                   <label className={labelClass}>{f.label}</label>
@@ -856,6 +877,8 @@ export default function Checkout() {
               ready={cardFormReady}
               getPayload={cardPayload}
               onSuccess={onCardSuccess}
+              // Hosted Square page (handleSubmit's square branch) if the card form can't load.
+              onFallback={() => handleSubmit({ preventDefault() {} })}
             />
           ) : payment === 'paypal' && paypalAvailable ? (
             paypalFormReady ? (
