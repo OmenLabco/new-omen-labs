@@ -80,7 +80,7 @@ function Field({ label, ...props }) {
 }
 
 // Enroll panel for a logged-in customer — email is locked to the website account.
-function EnrollPanel({ email, onEnrolled }) {
+function EnrollPanel({ email, onEnrolled, onSwitch }) {
   const [code, setCode] = useState('');
   const [marketing, setMarketing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -107,7 +107,10 @@ function EnrollPanel({ email, onEnrolled }) {
               className="w-full h-11 px-3 pr-9 rounded-lg border border-border bg-muted/40 text-sm text-muted-foreground" />
             <Lock className="h-3.5 w-3.5 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2" />
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1">Locked to your website account — one login for both.</p>
+          <p className="text-[11px] text-muted-foreground mt-1">
+            Locked to the website account you're signed into — one login for both.
+            {onSwitch && <> Not you? <button type="button" onClick={onSwitch} className="underline text-foreground">Sign out &amp; switch account</button></>}
+          </p>
         </div>
         <div>
           <label className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Choose Your Code</label>
@@ -211,7 +214,7 @@ const FAQS = [
   { q: 'How do I get paid?', a: 'From your dashboard, hit “Request payout” and choose CashApp, PayPal, Zelle, or crypto (USDT on Solana). We send your commission to the details you provide.' },
 ];
 
-function Landing({ onAuthed }) {
+function Landing({ onAuthed, join }) {
   const scrollToJoin = () => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth' });
   return (
     <div className="max-w-5xl mx-auto">
@@ -226,7 +229,7 @@ function Landing({ onAuthed }) {
           Partner with Omen Labs. Share your custom code, give your audience 20% off their first order, and earn growing
           commission on every purchase.
         </p>
-        <Button onClick={scrollToJoin} className="h-12 px-8 text-sm font-medium tracking-wide">Become an Affiliate</Button>
+        <Button onClick={scrollToJoin} className="h-12 px-8 text-sm font-medium tracking-wide">{join ? 'Activate your code' : 'Become an Affiliate'}</Button>
       </div>
 
       <div className="grid grid-cols-3 gap-4 mt-16 mb-20">
@@ -247,6 +250,24 @@ function Landing({ onAuthed }) {
               <p className="font-mono text-[11px] uppercase tracking-widest text-primary mb-2">{t.name}</p>
               <p className="text-4xl font-bold mb-2">{t.rate}</p>
               <p className="text-xs text-muted-foreground">{t.req}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mb-20">
+        <h2 className="text-2xl font-bold tracking-tight text-center mb-3">How you get paid</h2>
+        <p className="text-sm text-muted-foreground text-center mb-10">Commission is yours to withdraw whenever you have a balance.</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            ['1', 'Earn on every order', 'Each order placed with your code adds your tier’s percentage of the order subtotal to your balance.'],
+            ['2', 'Request a payout', 'From your dashboard, tap “Request payout” and choose CashApp, PayPal, Zelle, or crypto (USDT on Solana).'],
+            ['3', 'Get paid + a receipt', 'We send it to the details you give us and email you a receipt. Every payout is listed in your dashboard.'],
+          ].map(([n, t, d]) => (
+            <div key={n} className="p-6 rounded-2xl border border-border bg-card">
+              <p className="font-mono text-[11px] uppercase tracking-widest text-primary mb-2">Step {n}</p>
+              <h3 className="font-semibold mb-1.5">{t}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{d}</p>
             </div>
           ))}
         </div>
@@ -306,8 +327,10 @@ function Landing({ onAuthed }) {
       </div>
 
       <div id="join" className="scroll-mt-24">
-        <h2 className="text-2xl font-bold tracking-tight text-center mb-2">Join the program</h2>
-        <CustomerAuthForms onAuthed={onAuthed} />
+        {join || (<>
+          <h2 className="text-2xl font-bold tracking-tight text-center mb-2">Join the program</h2>
+          <CustomerAuthForms onAuthed={onAuthed} />
+        </>)}
       </div>
     </div>
   );
@@ -476,6 +499,7 @@ function Dashboard({ onLogout }) {
         <div>
           <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Affiliate Dashboard</span>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">Welcome, {affiliate.name}</h1>
+          {affiliate.email && <p className="text-xs text-muted-foreground mt-1">Signed in as {affiliate.email}</p>}
         </div>
         <Button variant="outline" onClick={onLogout} className="gap-2 h-9"><LogOut className="h-4 w-4" /> Sign out</Button>
       </div>
@@ -570,7 +594,8 @@ export default function Affiliates() {
       if (cust.affiliate?.enrolled) {
         return <Dashboard onLogout={() => { customerAuth.clear(); setCust(false); }} />;
       }
-      return <EnrollPanel email={cust.email} onEnrolled={reload} />;
+      const signOut = () => { customerAuth.clear(); setCust(false); window.scrollTo(0, 0); };
+      return <Landing onAuthed={reload} join={<EnrollPanel email={cust.email} onEnrolled={reload} onSwitch={signOut} />} />;
     }
     return <Landing onAuthed={reload} />;
   };
