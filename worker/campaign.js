@@ -48,7 +48,7 @@ async function unsubscribeUrl(env, email) {
 function featuredProducts() {
   return FEATURED.map((slug) => PRODUCTS.find((p) => p.slug === slug)).filter(Boolean).map((p) => ({
     name: p.name,
-    image: `${SITE}${p.image}`,
+    art: p.slug === 'glp-rt' ? 'glp-rt-10mg' : p.slug,
     from: Math.min(...p.variants.map((v) => v.price).filter((x) => typeof x === 'number')),
     url: utm(`/product/${p.slug}`),
   }));

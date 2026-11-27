@@ -8,6 +8,7 @@ import { cart } from '@/lib/cart';
 import ProductVialImage from '../components/ProductVialImage';
 import BundlesSection from '../components/BundlesSection';
 import BlackFridayBanner from '../components/BlackFridayBanner';
+import ProductBuyPanel from '../components/ProductBuyPanel';
 import { Button } from '@/components/ui/button';
 import PurityBadge from '../components/PurityBadge';
 import { DISCOUNT_TIERS, getDiscountPct, getDiscountedPrice } from '../lib/discountTiers';
@@ -15,7 +16,7 @@ import { getStock, stockStatus, notifyRestock } from '../lib/stockApi';
 
 export default function ProductDetail() {
   const { slug } = useParams();
-  const { loadCart } = useOutletContext();
+  const { loadCart, openCart } = useOutletContext();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [variantIdx, setVariantIdx] = useState(0);
@@ -55,16 +56,16 @@ export default function ProductDetail() {
     } catch (err) { setNotifyErr(err.message); } finally { setNotifyBusy(false); }
   };
 
-  const handleAddToCart = () => {
+  // Add q vials of the selected dose, then slide the cart open.
+  const addQty = (q, unit = basePrice) => {
     if (product.coming_soon || soldOut || awaitingCoa) return;
-    cart.add({
-      product_id: `${product.id}_${variant.dose}`,
-      product_name: `${product.name} ${variant.dose}`,
-      quantity,
-      price: discountedUnitPrice,
-    });
+    const sku = `${product.id}_${variant.dose}`;
+    cart.add({ product_id: sku, product_name: `${product.name} ${variant.dose}`, quantity: q, price: getDiscountedPrice(unit, q) });
+    openCart ? openCart(sku) : loadCart();
+  };
+  const handleAddToCart = () => {
+    addQty(quantity);
     setAdded(true);
-    loadCart();
     setTimeout(() => setAdded(false), 2000);
   };
 
@@ -82,7 +83,7 @@ export default function ProductDetail() {
       quantity: 1,
       price: v.price,
     });
-    loadCart();
+    openCart ? openCart(`${p.id}_${v.dose}`) : loadCart();
     setPairedAdded((s) => ({ ...s, [p.id]: true }));
     setTimeout(() => setPairedAdded((s) => ({ ...s, [p.id]: false })), 1800);
   };
@@ -143,135 +144,15 @@ export default function ProductDetail() {
 
             {/* Add to cart */}
             <div className="mt-5 lg:mt-8 p-4 sm:p-6 border border-border rounded-2xl">
-              {/* Price */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  {product.coming_soon ? (
-                    <span className="text-2xl font-bold text-muted-foreground">Coming Soon</span>
-                  ) : (
-                    <>
-                      <span className="text-3xl font-bold">${discountedUnitPrice.toFixed(2)}</span>
-                      {discountPct > 0 && (
-                        <span className="text-lg text-muted-foreground line-through">${basePrice.toFixed(2)}</span>
-                      )}
-                    </>
-                  )}
-                </div>
-                <span className="hidden lg:block"><PurityBadge purity={product.purity} /></span>
-              </div>
-
-              {/* Live stock status for the selected dose */}
-              {!product.coming_soon && vStatus && (
-                <div className={`mb-4 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${vStatus.key === 'out' ? 'bg-red-500/10 text-red-600' : vStatus.key === 'low' ? 'bg-amber-500/10 text-amber-600' : 'bg-emerald-500/10 text-emerald-600'}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${vStatus.key === 'out' ? 'bg-red-500' : vStatus.key === 'low' ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
-                  {vStatus.key === 'out' ? 'Sold out' : vStatus.key === 'low' ? `${vStatus.label} — only ${vStatus.left} left` : 'In stock'}
-                </div>
-              )}
-
-              {/* Rewards */}
-              {!product.coming_soon && discountedUnitPrice > 0 && (
-                <p className="mb-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Gift className="h-3.5 w-3.5 text-primary" />
-                  Earn <span className="font-semibold text-foreground">{Math.floor(discountedUnitPrice * quantity)} points</span> on this order · <span className="text-foreground font-medium">2×</span> as an Omen VIP
-                </p>
-              )}
-
-              {/* Dose selector */}
-              {!product.coming_soon && variants.length > 1 && (
-                <div className="mb-5">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground block mb-2">Size</span>
-                  <div className="flex gap-2 flex-wrap">
-                    {variants.map((v, i) => (
-                      <button
-                        key={v.dose}
-                        onClick={() => setVariantIdx(i)}
-                        className={`px-4 py-2 rounded-xl border text-sm font-medium transition-colors ${
-                          i === variantIdx
-                            ? 'border-primary bg-primary/10 text-foreground'
-                            : 'border-border text-muted-foreground hover:text-foreground hover:border-black/20'
-                        }`}
-                      >
-                        {v.dose} — ${v.price.toFixed(2)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Active discount badge */}
-              {discountPct > 0 && (
-                <div className="mb-4 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 w-fit">
-                  <Tag className="h-3 w-3 text-emerald-500" />
-                  <span className="font-mono text-[11px] text-emerald-600 uppercase tracking-wider">
-                    {discountPct}% multi-vial discount applied
-                  </span>
-                </div>
-              )}
-
-              {/* Discount tier chips */}
-              <div className="flex gap-2 mb-5 flex-wrap">
-                {[...DISCOUNT_TIERS].reverse().map((tier) => (
-                  <div
-                    key={tier.minQty}
-                    className={`px-2.5 py-1 rounded-full border font-mono text-[10px] uppercase tracking-widest transition-colors ${
-                      quantity >= tier.minQty
-                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600'
-                        : 'border-border text-muted-foreground'
-                    }`}
-                  >
-                    {tier.label}: {tier.pct}% off
-                  </div>
-                ))}
-              </div>
-
-              {/* Quantity */}
-              <div className="flex items-center gap-4 mb-4">
-                <span className="text-sm text-muted-foreground">Quantity</span>
-                <div className="flex items-center gap-3 ml-auto">
-                  <button
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="p-2 rounded-lg border border-border hover:bg-accent transition-colors"
-                  >
-                    <Minus className="h-4 w-4" />
-                  </button>
-                  <span className="font-mono text-sm w-8 text-center">{quantity}</span>
-                  <button
-                    onClick={() => setQuantity(quantity + 1)}
-                    className="p-2 rounded-lg border border-border hover:bg-accent transition-colors"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Subtotal */}
-              {quantity > 1 && (
-                <div className="flex items-center justify-between mb-4 font-mono text-[11px] text-muted-foreground border-t border-border pt-4">
-                  <span>Subtotal ({quantity} vials)</span>
-                  <span className="text-foreground font-semibold">${(discountedUnitPrice * quantity).toFixed(2)}</span>
-                </div>
-              )}
-
-              <Button
-                onClick={handleAddToCart}
-                className="w-full h-12 text-sm font-medium tracking-wide"
-                disabled={added || product.coming_soon || soldOut || awaitingCoa}
-              >
-                {product.coming_soon ? (
-                  'Coming Soon'
-                ) : awaitingCoa ? (
-                  'Currently Unavailable'
-                ) : soldOut ? (
-                  'Sold Out'
-                ) : added ? (
-                  <>
-                    <Check className="mr-2 h-4 w-4" />
-                    Added to Protocol
-                  </>
-                ) : (
-                  'Add to Cart'
-                )}
-              </Button>
+              <ProductBuyPanel
+                product={product}
+                variants={variants}
+                variantIdx={variantIdx}
+                onVariant={setVariantIdx}
+                vStatus={vStatus}
+                unavailable={product.coming_soon ? 'Coming Soon' : awaitingCoa ? 'Currently Unavailable' : soldOut ? 'Sold Out' : null}
+                onAdd={addQty}
+              />
 
               {awaitingCoa && (
                 <p className="mt-3 text-xs text-amber-600 text-center">

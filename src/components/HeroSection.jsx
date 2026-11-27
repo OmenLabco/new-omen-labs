@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import OmenLogo from './OmenLogo';
 import HeroVials from './HeroVials';
+import PercentField from './PercentField';
 
 const ticker = [
   'BPC-157', 'TB-500', 'CJC-1295', 'Ipamorelin', 'Semaglutide', 'GHK-Cu',
@@ -22,6 +23,9 @@ export default function HeroSection() {
           background: 'radial-gradient(ellipse 80% 60% at 60% 40%, rgba(60, 100, 255, 0.09) 0%, transparent 70%)',
         }}
       />
+
+      {/* Black Friday % glyphs (only during the sale) */}
+      <PercentField variant="bold" />
 
       {/* Main content */}
       <div className="relative z-10 flex-1 flex items-center">

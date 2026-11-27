@@ -24,6 +24,13 @@ export default function Layout() {
 
   const [cartOpen, setCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState([]);
+  const [justAdded, setJustAdded] = useState(null);
+  // Called right after a page adds to the cart: refresh, open, highlight.
+  const openCart = (productId = null) => {
+    setCartItems(cart.list());
+    setJustAdded(productId);
+    setCartOpen(true);
+  };
 
   // Live presence heartbeat (powers the admin Live View). Skips admin pages,
   // and skips entirely if this browser is signed into admin/staff — so the owner
@@ -123,11 +130,11 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-background">
       <ScrollProgress />
-      <Navbar cartCount={cartItems.reduce((s, i) => s + i.quantity, 0)} onCartOpen={() => setCartOpen(true)} promo={promoBar} />
+      <Navbar cartCount={cartItems.reduce((s, i) => s + i.quantity, 0)} onCartOpen={() => { setJustAdded(null); setCartOpen(true); }} promo={promoBar} />
       {/* Same height as the promo bar inside the fixed nav, so no page content hides under it. */}
       {promoBar && <div className="h-9" aria-hidden="true" />}
       <main>
-        <Outlet context={{ cartItems, loadCart }} />
+        <Outlet context={{ cartItems, loadCart, openCart }} />
       </main>
       <Footer />
       <CartDock
@@ -136,6 +143,7 @@ export default function Layout() {
         items={cartItems}
         onUpdateQuantity={handleUpdateQuantity}
         onRemove={handleRemove}
+        justAdded={justAdded}
       />
       <SupportWidget />
       <EmailCapturePopup />

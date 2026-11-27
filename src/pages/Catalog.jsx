@@ -8,6 +8,7 @@ import CategoryFilter from '../components/CategoryFilter';
 import ProductVialImage from '../components/ProductVialImage';
 import BundlesSection from '../components/BundlesSection';
 import BlackFridayBanner from '../components/BlackFridayBanner';
+import PercentField from '../components/PercentField';
 import { getStock, productStatus } from '../lib/stockApi';
 
 // Soft pastel image backdrops, picked by the product's primary category —
@@ -60,6 +61,7 @@ export default function Catalog() {
   return (
     <div className="min-h-screen relative">
       <div className="absolute inset-0 hex-grid opacity-50 pointer-events-none" />
+      <PercentField variant="subtle" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-20 pt-24 sm:pt-28">
         {/* Header */}

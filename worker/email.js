@@ -253,72 +253,106 @@ export function renderImageEmail({ imageUrl, order, heading = 'Order Confirmed',
 // reads, scales, and passes spam filters; product renders are hosted images.
 // Compliance: research-use wording only, no benefit claims; footer carries the
 // physical address and an unsubscribe link (CAN-SPAM).
-export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingAddress, shopUrl }) {
-  const B = '#5b8bf7';
-  const card = (label, big, body) => `
+export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingAddress, shopUrl, site = 'https://omenlabs.co' }) {
+  // Light, product-forward layout: real vial renders grouped the way the deal
+  // works (a pair for BOGO, a 5 + 5 box for the kit). The groupings are
+  // pre-composed PNGs from scripts/gen-email-art.py, since email clients
+  // can't overlap images with CSS.
+  const ART = `${site}/email/bf`;
+  const INK = '#0a0e1a';
+  const SUB = '#5b6275';
+  const LINE = '#e6e8ee';
+  const TILE = '#f3f4f7';
+  const ACC = '#2563eb';
+  const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
+  const label = (t, color = SUB) => `<div style="font-family:${MONO};font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${color}">${t}</div>`;
+  const offer = (img, tag, title, body) => `
     <td width="50%" valign="top" style="padding:6px">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL};border:1px solid ${BORDER};border-radius:14px">
-        <tr><td style="padding:20px 18px">
-          <div style="font-family:${MONO};font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${B}">${label}</div>
-          <div style="font-size:26px;font-weight:800;color:${WHITE};margin:8px 0 6px;line-height:1.1">${big}</div>
-          <div style="font-size:13px;line-height:1.5;color:${MUTED}">${body}</div>
-        </td></tr>
-      </table>
+      <a href="${shopUrl}" style="display:block;text-decoration:none;background:${TILE};border-radius:14px">
+        <img src="${ART}/${img}.png" width="260" alt="" style="display:block;width:100%;max-width:260px;height:auto;margin:0 auto;border:0" />
+        <div style="padding:4px 18px 20px">
+          ${label(tag, ACC)}
+          <div style="font-family:${SANS};font-size:22px;font-weight:800;color:${INK};margin:6px 0 4px;line-height:1.15">${title}</div>
+          <div style="font-family:${SANS};font-size:13px;line-height:1.5;color:${SUB}">${body}</div>
+        </div>
+      </a>
     </td>`;
   const tile = (p) => `
-    <td width="50%" valign="top" style="padding:6px">
-      <a href="${p.url}" style="text-decoration:none;display:block;background:${PANEL};border:1px solid ${BORDER};border-radius:14px;overflow:hidden">
-        <img src="${p.image}" width="270" alt="${esc(p.name)}" style="display:block;width:100%;height:auto;border:0" />
-        <div style="padding:12px 14px 14px">
-          <div style="font-size:15px;font-weight:700;color:${WHITE}">${esc(p.name)}</div>
-          <div style="font-size:13px;color:${MUTED};margin-top:2px">From $${Number(p.from).toFixed(2)}</div>
-          <div style="font-family:${MONO};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${B};margin-top:8px">2nd vial free</div>
+    <td width="33%" valign="top" style="padding:5px">
+      <a href="${p.url}" style="display:block;text-decoration:none;background:${TILE};border-radius:12px">
+        <img src="${ART}/pair-${p.art}.png" width="170" alt="${esc(p.name)}" style="display:block;width:100%;max-width:170px;height:auto;margin:0 auto;border:0" />
+        <div style="padding:0 12px 14px;font-family:${SANS}">
+          <div style="font-size:14px;font-weight:700;color:${INK}">${esc(p.name)}</div>
+          <div style="font-size:12px;color:${SUB};margin-top:2px">2 vials for $${Number(p.from).toFixed(2)}</div>
         </div>
       </a>
     </td>`;
   const rows = [];
-  for (let i = 0; i < products.length; i += 2) rows.push(`<tr>${tile(products[i])}${products[i + 1] ? tile(products[i + 1]) : '<td width="50%"></td>'}</tr>`);
+  for (let i = 0; i < products.length; i += 3) {
+    const r = products.slice(i, i + 3);
+    rows.push(`<tr>${r.map(tile).join('')}${'<td width="33%"></td>'.repeat(3 - r.length)}</tr>`);
+  }
+  // Gmail Promotions annotations: shows the deal and its end date as a badge on
+  // the message in the Promotions tab, plus an image preview in grid view.
+  const annotations = JSON.stringify([
+    { '@context': 'http://schema.org/', '@type': 'Organization', name: 'Omen Labs', url: site, logo: `${site}/favicon-512.png` },
+    {
+      '@context': 'http://schema.org/', '@type': 'DiscountOffer',
+      description: 'Buy one, get one free', discountValue: '2nd vial free',
+      availabilityStarts: '2026-11-27T00:00:00-08:00', availabilityEnds: '2026-11-29T23:59:00-08:00',
+    },
+    { '@context': 'http://schema.org/', '@type': 'PromotionCard', image: `${ART}/hero.png`, url: shopUrl, headline: 'Black Friday: buy one, get one free + 60% off 10-vial kits' },
+  ]).replace(/</g, '\\u003c');
   const preheader = 'Buy one vial, get one free — or 60% off 10-vial kits. Black Friday weekend through Sunday at midnight PT.';
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="supported-color-schemes" content="dark">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>Black Friday Weekend — Omen Labs</title>
+<script type="application/ld+json">${annotations}</script>
 </head>
-<body style="margin:0;padding:0;background:${BG};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${BG}">${preheader}${'&#847;&zwnj;&nbsp;'.repeat(80)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BG}"><tr><td align="center" style="padding:28px 12px">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${CARD};border:1px solid ${BORDER};border-radius:18px">
-      <tr><td style="padding:34px 30px 8px">
-        <div style="font-family:${MONO};font-size:12px;letter-spacing:6px;color:${B}">OMEN&nbsp;LABS</div>
-        <div style="font-family:${MONO};font-size:11px;letter-spacing:4px;text-transform:uppercase;color:${MUTED};margin-top:26px">Black Friday Weekend</div>
-        <h1 style="margin:10px 0 0;font-size:36px;line-height:1.08;color:${WHITE};font-weight:800;letter-spacing:-0.5px">Buy one,<br/>get one free.</h1>
-        <p style="margin:14px 0 0;font-size:15px;line-height:1.6;color:${MUTED}">Two of the same vial and the second is on us. Mixing it up? Any second vial is 50% off. Through Sunday, November 29.</p>
+<body style="margin:0;padding:0;background:#eceef2;font-family:${SANS}">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#eceef2">${preheader}${'&#847;&zwnj;&nbsp;'.repeat(80)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eceef2"><tr><td align="center" style="padding:24px 10px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden">
+      <tr><td style="background:${INK};padding:14px 24px" align="center">
+        <span style="font-family:${MONO};font-size:11px;letter-spacing:4px;color:#7aa2ff">BLACK FRIDAY</span>
+        <span style="font-family:${SANS};font-size:12px;color:#ffffff">&nbsp;·&nbsp; Through Sunday 11:59pm PT &nbsp;·&nbsp; No code needed</span>
       </td></tr>
-      <tr><td style="padding:18px 24px 4px">
+      <tr><td style="padding:30px 30px 0">
+        <div style="font-family:${MONO};font-size:12px;letter-spacing:6px;color:${INK}">OMEN&nbsp;LABS</div>
+        <h1 style="margin:22px 0 0;font-family:${SANS};font-size:38px;line-height:1.05;color:${INK};font-weight:800;letter-spacing:-1px">Buy one,<br/>get one free.</h1>
+        <p style="margin:12px 0 0;font-family:${SANS};font-size:15px;line-height:1.6;color:${SUB}">Two of the same vial and the second is on us. Mixing it up? Any second vial is 50% off. Through Sunday, November 29.</p>
+      </td></tr>
+      <tr><td style="padding:10px 16px 0" align="center">
+        <a href="${shopUrl}"><img src="${ART}/hero.png" width="568" alt="BPC-157, GLP-3 RT, Tirzepatide, GHK-Cu, KLOW and TB-500 vials" style="display:block;width:100%;max-width:568px;height:auto;border:0" /></a>
+      </td></tr>
+      <tr><td align="center" style="padding:6px 30px 8px">
+        <a href="${shopUrl}" style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;font-family:${SANS};font-weight:700;font-size:15px;padding:15px 38px;border-radius:999px">Shop the sale</a>
+      </td></tr>
+      <tr><td style="padding:22px 18px 4px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          ${card('Buy one, get one', '2nd vial free', 'Identical vials: the second is free. Different vials: the second is 50% off.')}
-          ${card('10-vial kits', '60% off', '10 of one vial, or split it 5 + 5 between two. Kit pricing applies automatically.')}
+          ${offer('bogo', 'Buy one, get one', '2nd vial free', 'Identical vials: the second is free. Different vials: the second is 50% off.')}
+          ${offer('kit', 'Kit of 10', '60% off', '10 of one vial, or split it 5 + 5 between two. Applied automatically.')}
         </tr></table>
       </td></tr>
-      <tr><td align="center" style="padding:22px 30px 8px">
-        <a href="${shopUrl}" style="display:inline-block;background:${B};color:${WHITE};text-decoration:none;font-weight:700;font-size:15px;padding:15px 34px;border-radius:999px">Shop the sale</a>
-        <div style="font-size:12px;color:${MUTED};margin-top:10px">No code needed — deals apply automatically at checkout.</div>
-      </td></tr>
-      <tr><td style="padding:26px 24px 6px">
-        <div style="font-family:${MONO};font-size:11px;letter-spacing:4px;text-transform:uppercase;color:${MUTED};padding:0 6px 8px">Third-party tested · COA on every product</div>
+      <tr><td style="padding:24px 19px 6px">
+        <div style="padding:0 6px 10px">${label('Shop by compound')}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows.join('')}</table>
       </td></tr>
+      <tr><td align="center" style="padding:18px 30px 4px">
+        <a href="${shopUrl}" style="font-family:${SANS};font-size:14px;font-weight:700;color:${ACC};text-decoration:none">See the full catalog →</a>
+      </td></tr>
       <tr><td style="padding:22px 30px 30px">
-        <div style="border-top:1px solid ${BORDER};padding-top:18px;font-size:11px;line-height:1.6;color:#6b7390">
+        <div style="border-top:1px solid ${LINE};padding-top:18px;font-family:${SANS};font-size:11px;line-height:1.6;color:#7a8194">
           Offers valid Friday, November 27 through Sunday, November 29, 2026 at 11:59pm PT, on peptides only (excludes bacteriostatic water and lab supplies). Kit pricing applies to 10 vials of one product or 5 + 5 of two products. Cannot be combined with promo or referral codes, bundle pricing, or quantity discounts; crypto payment discount and reward points still apply. While supplies last.<br/><br/>
-          <strong style="color:#8a93ad">For research use only. Not for human or animal consumption.</strong> Products are sold exclusively as laboratory reference materials.<br/><br/>
+          <strong style="color:${INK}">For research use only. Not for human or animal consumption.</strong> Products are sold exclusively as laboratory reference materials.<br/><br/>
           Omen Labs · ${esc(mailingAddress || '[MAILING ADDRESS REQUIRED BEFORE SENDING]')}<br/>
           You’re receiving this because you subscribed to Omen Labs updates or ordered from omenlabs.co.
-          <a href="${unsubscribeUrl}" style="color:${B};text-decoration:underline">Unsubscribe</a>
+          <a href="${unsubscribeUrl}" style="color:${ACC};text-decoration:underline">Unsubscribe</a>
         </div>
       </td></tr>
     </table>

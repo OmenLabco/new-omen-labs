@@ -31,7 +31,7 @@ export default function BundlesSection({
   heading = 'Research Bundles',
   subtitle = 'Frequently-paired compounds, bundled — save 5–10% vs. buying separately.',
 }) {
-  const { loadCart } = useOutletContext() || {};
+  const { loadCart, openCart } = useOutletContext() || {};
   const [added, setAdded] = useState({});
 
   const addBundle = (bundle, parts) => {
@@ -40,7 +40,7 @@ export default function BundlesSection({
       if (!info) continue;
       cart.add({ product_id: s, product_name: `${info.name} ${info.dose}`, quantity: 1, price: info.price });
     }
-    loadCart?.();
+    openCart ? openCart(bundle.skus[0]) : loadCart?.();
     setAdded((a) => ({ ...a, [bundle.id]: true }));
     setTimeout(() => setAdded((a) => ({ ...a, [bundle.id]: false })), 1800);
   };
