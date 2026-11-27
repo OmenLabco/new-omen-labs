@@ -301,7 +301,7 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
       description: 'Buy one, get one free', discountValue: '2nd vial free',
       availabilityStarts: '2026-11-27T00:00:00-08:00', availabilityEnds: '2026-11-29T23:59:00-08:00',
     },
-    { '@context': 'http://schema.org/', '@type': 'PromotionCard', image: `${ART}/hero.png`, url: shopUrl, headline: 'Black Friday: buy one, get one free + 60% off 10-vial kits' },
+    { '@context': 'http://schema.org/', '@type': 'PromotionCard', image: `${ART}/banner.jpg`, url: shopUrl, headline: 'Black Friday: buy one, get one free + 60% off 10-vial kits' },
   ]).replace(/</g, '\\u003c');
   const preheader = 'Buy one vial, get one free — or 60% off 10-vial kits. Black Friday weekend through Sunday at midnight PT.';
   return `<!doctype html>
@@ -318,24 +318,18 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#eceef2">${preheader}${'&#847;&zwnj;&nbsp;'.repeat(80)}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eceef2"><tr><td align="center" style="padding:24px 10px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden">
-      <tr><td style="background:${INK};padding:14px 24px" align="center">
-        <span style="font-family:${MONO};font-size:11px;letter-spacing:4px;color:#7aa2ff">BLACK FRIDAY</span>
-        <span style="font-family:${SANS};font-size:12px;color:#ffffff">&nbsp;·&nbsp; Through Sunday 11:59pm PT &nbsp;·&nbsp; No code needed</span>
+      <tr><td style="padding:0;line-height:0">
+        <a href="${shopUrl}"><img src="${ART}/banner.jpg" width="600" alt="Omen Labs Black Friday: buy one, get one free, plus 60% off 10-vial kits. Through Sunday, November 29." style="display:block;width:100%;max-width:600px;height:auto;border:0" /></a>
       </td></tr>
-      <tr><td style="padding:30px 30px 0">
-        <div style="font-family:${MONO};font-size:12px;letter-spacing:6px;color:${INK}">OMEN&nbsp;LABS</div>
-        <h1 style="margin:22px 0 0;font-family:${SANS};font-size:38px;line-height:1.05;color:${INK};font-weight:800;letter-spacing:-1px">Buy one,<br/>get one free.</h1>
-        <p style="margin:12px 0 0;font-family:${SANS};font-size:15px;line-height:1.6;color:${SUB}">Two of the same vial and the second is on us. Mixing it up? Any second vial is 50% off. Through Sunday, November 29.</p>
+      <tr><td style="padding:24px 30px 0">
+        <p style="margin:0;font-family:${SANS};font-size:15px;line-height:1.6;color:${SUB}">Two of the same vial and the second is on us. Mixing it up? Any second vial is 50% off. No code needed — deals apply automatically at checkout through Sunday, November 29 at 11:59pm PT.</p>
       </td></tr>
-      <tr><td style="padding:10px 16px 0" align="center">
-        <a href="${shopUrl}"><img src="${ART}/hero.png" width="568" alt="BPC-157, GLP-3 RT, Tirzepatide, GHK-Cu, KLOW and TB-500 vials" style="display:block;width:100%;max-width:568px;height:auto;border:0" /></a>
-      </td></tr>
-      <tr><td align="center" style="padding:6px 30px 8px">
+      <tr><td align="center" style="padding:20px 30px 8px">
         <a href="${shopUrl}" style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;font-family:${SANS};font-weight:700;font-size:15px;padding:15px 38px;border-radius:999px">Shop the sale</a>
       </td></tr>
       <tr><td style="padding:22px 18px 4px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          ${offer('bogo', 'Buy one, get one', '2nd vial free', 'Identical vials: the second is free. Different vials: the second is 50% off.')}
+          ${offer('bogo', 'BOGO', '2nd vial free', 'Identical vials: the second is free. Different vials: the second is 50% off.')}
           ${offer('kit', 'Kit of 10', '60% off', '10 of one vial, or split it 5 + 5 between two. Applied automatically.')}
         </tr></table>
       </td></tr>
