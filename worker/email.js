@@ -254,16 +254,17 @@ export function renderImageEmail({ imageUrl, order, heading = 'Order Confirmed',
 // Compliance: research-use wording only, no benefit claims; footer carries the
 // physical address and an unsubscribe link (CAN-SPAM).
 export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingAddress, shopUrl, site = 'https://omenlabs.co' }) {
-  // Light, product-forward layout: real vial renders grouped the way the deal
+  // Navy, product-forward layout that continues the banner: real vial renders
+  // grouped the way the deal
   // works (a pair for BOGO, a 5 + 5 box for the kit). The groupings are
   // pre-composed PNGs from scripts/gen-email-art.py, since email clients
   // can't overlap images with CSS.
   const ART = `${site}/email/bf`;
-  const INK = '#0a0e1a';
-  const SUB = '#5b6275';
-  const LINE = '#e6e8ee';
-  const TILE = '#f3f4f7';
-  const ACC = '#2563eb';
+  const INK = '#ffffff';
+  const SUB = '#a9b3cc';
+  const LINE = '#243056';
+  const TILE = '#1a2548';
+  const ACC = '#7aa2ff';
   const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
   const label = (t, color = SUB) => `<div style="font-family:${MONO};font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${color}">${t}</div>`;
   const offer = (img, tag, title, body) => `
@@ -282,8 +283,8 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
       <a href="${p.url}" style="display:block;text-decoration:none;background:${TILE};border-radius:12px">
         <img src="${ART}/pair-${p.art}.png" width="170" alt="${esc(p.name)}" style="display:block;width:100%;max-width:170px;height:auto;margin:0 auto;border:0" />
         <div style="padding:0 12px 14px;font-family:${SANS}">
-          <div style="font-size:14px;font-weight:700;color:${INK}">${esc(p.name)}</div>
-          <div style="font-size:12px;color:${SUB};margin-top:2px">2 vials for $${Number(p.from).toFixed(2)}</div>
+          <div style="font-size:13px;font-weight:700;color:${INK};white-space:nowrap">${esc(p.name)}</div>
+          <div style="font-size:12px;color:${SUB};margin-top:2px">2 for $${Number(p.from).toFixed(2)}</div>
         </div>
       </a>
     </td>`;
@@ -309,15 +310,15 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
 <title>Black Friday Weekend — Omen Labs</title>
 <script type="application/ld+json">${annotations}</script>
 </head>
-<body style="margin:0;padding:0;background:#eceef2;font-family:${SANS}">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#eceef2">${preheader}${'&#847;&zwnj;&nbsp;'.repeat(80)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eceef2"><tr><td align="center" style="padding:24px 10px">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden">
+<body style="margin:0;padding:0;background:#070a14;font-family:${SANS}">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#070a14">${preheader}${'&#847;&zwnj;&nbsp;'.repeat(80)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070a14"><tr><td align="center" style="padding:24px 10px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#121b38;border-radius:18px;overflow:hidden">
       <tr><td style="padding:0;line-height:0">
         <a href="${shopUrl}"><img src="${ART}/banner.jpg" width="600" alt="Omen Labs Black Friday: buy one, get one free, plus 60% off 10-vial kits. Through Sunday, November 29." style="display:block;width:100%;max-width:600px;height:auto;border:0" /></a>
       </td></tr>
@@ -325,12 +326,12 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
         <p style="margin:0;font-family:${SANS};font-size:15px;line-height:1.6;color:${SUB}">Two of the same vial and the second is on us. Mixing it up? Any second vial is 50% off. No code needed — deals apply automatically at checkout through Sunday, November 29 at 11:59pm PT.</p>
       </td></tr>
       <tr><td align="center" style="padding:20px 30px 8px">
-        <a href="${shopUrl}" style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;font-family:${SANS};font-weight:700;font-size:15px;padding:15px 38px;border-radius:999px">Shop the sale</a>
+        <a href="${shopUrl}" style="display:inline-block;background:#ffffff;color:#0a0e1a;text-decoration:none;font-family:${SANS};font-weight:700;font-size:15px;padding:15px 38px;border-radius:999px">Shop the sale</a>
       </td></tr>
       <tr><td style="padding:22px 18px 4px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          ${offer('bogo', 'BOGO', '2nd vial free', 'Identical vials: the second is free. Different vials: the second is 50% off.')}
-          ${offer('kit', 'Kit of 10', '60% off', '10 of one vial, or split it 5 + 5 between two. Applied automatically.')}
+          ${offer('bogo', 'BOGO', '2nd vial free', 'Same vial, 2nd is free. Any other vial, 50% off.')}
+          ${offer('kit', 'Kit of 10', '60% off', '10 of one vial, or split it 5 + 5 between two.')}
         </tr></table>
       </td></tr>
       <tr><td style="padding:24px 19px 6px">
@@ -341,7 +342,7 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
         <a href="${shopUrl}" style="font-family:${SANS};font-size:14px;font-weight:700;color:${ACC};text-decoration:none">See the full catalog →</a>
       </td></tr>
       <tr><td style="padding:22px 30px 30px">
-        <div style="border-top:1px solid ${LINE};padding-top:18px;font-family:${SANS};font-size:11px;line-height:1.6;color:#7a8194">
+        <div style="border-top:1px solid ${LINE};padding-top:18px;font-family:${SANS};font-size:11px;line-height:1.6;color:#8790ab">
           Offers valid Friday, November 27 through Sunday, November 29, 2026 at 11:59pm PT, on peptides only (excludes bacteriostatic water and lab supplies). Kit pricing applies to 10 vials of one product or 5 + 5 of two products. Cannot be combined with promo or referral codes, bundle pricing, or quantity discounts; crypto payment discount and reward points still apply. While supplies last.<br/><br/>
           <strong style="color:${INK}">For research use only. Not for human or animal consumption.</strong> Products are sold exclusively as laboratory reference materials.<br/><br/>
           Omen Labs · ${esc(mailingAddress || '[MAILING ADDRESS REQUIRED BEFORE SENDING]')}<br/>

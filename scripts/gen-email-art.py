@@ -82,6 +82,19 @@ def stack_rows(rows, gap):
     return c
 
 
+def fit(im, W, H, fill=0.9):
+    """Place a vial group on a fixed W x H canvas, scaled to fit, bottom-centred.
+
+    Every tile of one kind shares a canvas, so cards line up even though the
+    cutouts aren't all the same crop (Tirzepatide's is wider, for one).
+    """
+    k = min(W * 0.96 / im.width, H * fill / im.height)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    c = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    c.alpha_composite(im, ((W - im.width) // 2, H - im.height - round(H * 0.02)))
+    return c
+
+
 def save(im, name, width):
     h = round(im.height * width / im.width)
     im = im.resize((width, h), Image.LANCZOS)
@@ -104,13 +117,13 @@ FEATURED = ['bpc-157', 'glp-rt-10mg', 'tirzepatide', 'ghk-cu', 'klow', 'tb-500']
 save(row(FEATURED, 520, 0.62), 'hero', 1080)
 
 # Offer art.
-save(row(['bpc-157', 'bpc-157'], 520, 0.62), 'bogo', 520)
+save(fit(row(['bpc-157', 'bpc-157'], 520, 0.62), 1040, 760), 'bogo', 520)
 kit = stack_rows([row(['bpc-157'] * 5, 420, 0.5), row(['tb-500'] * 5, 460, 0.5)], 160)
-save(kit, 'kit', 560)
+save(fit(kit, 1040, 760, fill=0.94), 'kit', 520)
 
 # Per-product tiles show the pair the BOGO deal gives you.
 for s in FEATURED:
-    save(row([s, s], 520, 0.62), f'pair-{s}', 400)
+    save(fit(row([s, s], 520, 0.62), 800, 640), f'pair-{s}', 400)
 
 
 # ---- Header banner -------------------------------------------------------
@@ -134,37 +147,35 @@ def spaced(draw, xy, text, fnt, fill, tracking):
     return x
 
 def banner():
-    W, H = 1200, 1270
+    W, H = 1200, 1300
     c = gradient(W, H, (10, 14, 26), (20, 30, 62))
     # Glow behind the vials
     glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse((100, 760, 1100, 1270), fill=(60, 100, 255, 70))
+    ImageDraw.Draw(glow).ellipse((100, 790, 1100, 1300), fill=(60, 100, 255, 70))
     c.alpha_composite(glow.filter(ImageFilter.GaussianBlur(120)))
     # Soft colourful % glyphs, as on the site during the sale
     pct = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     pd = ImageDraw.Draw(pct)
-    for x, y, sz, col in [(720, 170, 150, (91, 139, 247)), (930, 40, 170, (242, 122, 168)),
-                          (1000, 420, 190, (245, 181, 74)), (760, 560, 120, (60, 196, 180)),
-                          (580, 20, 100, (139, 123, 247)), (870, 300, 110, (139, 123, 247))]:
+    for x, y, sz, col in [(760, 260, 150, (91, 139, 247)), (960, 120, 170, (242, 122, 168)),
+                          (1000, 470, 190, (245, 181, 74)), (780, 600, 120, (60, 196, 180)), (900, 380, 110, (139, 123, 247))]:
         pd.text((x, y), '%', font=font(sz, 9), fill=col + (60,))
     c.alpha_composite(pct)
 
     d = ImageDraw.Draw(c)
-    # Brand line
-    logo = Image.open(ROOT / 'public/favicon-512.png').convert('RGBA').resize((46, 46), Image.LANCZOS)
+    # Brand line: big enough to read as the sender at a glance
+    logo = Image.open(ROOT / 'public/favicon-512.png').convert('RGBA').resize((92, 92), Image.LANCZOS)
     white = Image.new('RGBA', logo.size, (255, 255, 255, 255)); white.putalpha(logo.getchannel('A'))
-    c.alpha_composite(white, (80, 70))
-    spaced(d, (142, 76), 'OMEN LABS', ImageFont.truetype(MONOF, 30), (255, 255, 255), 10)
-    # Pill
-    pill_f = ImageFont.truetype(MONOF, 24)
-    d.rounded_rectangle((80, 168, 520, 218), 25, fill=(91, 139, 247, 255))
-    spaced(d, (104, 178), 'WEEKEND SALE · NOV 27–29', pill_f, (255, 255, 255), 3)
+    c.alpha_composite(white, (80, 62))
+    spaced(d, (198, 80), 'OMEN LABS', ImageFont.truetype(MONOF, 52), (255, 255, 255), 16)
+    # Dates: plain type with a short accent rule, no pill
+    d.rectangle((82, 222, 132, 226), fill=(122, 162, 255))
+    spaced(d, (150, 206), 'FRI NOV 27 — SUN NOV 29', ImageFont.truetype(MONOF, 32), (190, 208, 255), 6)
     # Headline
-    d.text((72, 220), 'BLACK', font=font(210, 9), fill=(255, 255, 255))
-    d.text((72, 410), 'FRIDAY', font=font(210, 9), fill=(255, 255, 255))
+    d.text((72, 250), 'BLACK', font=font(210, 9), fill=(255, 255, 255))
+    d.text((72, 440), 'FRIDAY', font=font(210, 9), fill=(255, 255, 255))
     # Offers
-    d.text((80, 640), 'Buy one, get one free', font=font(58, 1), fill=(255, 255, 255))
-    d.text((80, 712), '+ 60% off 10-vial kits', font=font(44, 10), fill=(122, 162, 255))
+    d.text((80, 670), 'Buy one, get one free', font=font(58, 1), fill=(255, 255, 255))
+    d.text((80, 742), '+ 60% off 10-vial kits', font=font(44, 10), fill=(122, 162, 255))
     # Vials
     v = row(FEATURED, 520, 0.62)
     v = v.resize((1080, round(v.height * 1080 / v.width)), Image.LANCZOS)
