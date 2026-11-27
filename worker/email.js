@@ -442,18 +442,50 @@ export function renderRestockBack({ productName, url }) {
 }
 
 // Helper to send via Resend
-export async function sendEmail(env, { to, subject, html, replyTo, headers }) {
+export async function sendEmail(env, { to, subject, html, text, replyTo, headers, fromName }) {
   if (!env.RESEND_API_KEY) return false;
-  const from = env.ORDER_FROM_EMAIL || 'Omen Labs <support@omenlabs.co>';
+  let from = env.ORDER_FROM_EMAIL || 'Omen Labs <support@omenlabs.co>';
+  // Same verified address, different display name (e.g. a personal-letter send).
+  if (fromName) from = `${fromName} <${(from.match(/<([^>]+)>/) || [, from])[1]}>`;
   try {
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}) }),
+      body: JSON.stringify({ from, to: [to], subject, html, ...(text ? { text } : {}), ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}) }),
     });
     return resp.ok;
   } catch {
     // best effort
     return false;
   }
+}
+
+// Plain-letter version of the Black Friday email: reads like a short note from
+// a person (no banner, no product grid, one link), which Gmail is far more
+// likely to file under Primary than a designed promo. Sent with a text/plain
+// part too.
+export function renderBlackFridayLetter({ unsubscribeUrl, mailingAddress, shopUrl }) {
+  const paras = [
+    'Hi,',
+    'Quick note: our Black Friday sale is live, and it runs through Sunday night.',
+    'Buy any vial and the second one of the same compound is free. If you’d rather mix it up, any second vial is 50% off.',
+    'If you’re stocking up, 10-vial kits are 60% off. That’s 10 of one compound, or 5 and 5 of two.',
+    'There’s no code to enter; the pricing applies on its own at checkout.',
+  ];
+  const signoff = 'If you have a question about anything in the catalog, just reply. This comes straight to me.';
+  const legal = 'Offers end Sunday, November 29, 2026 at 11:59pm PT. Peptides only (excludes bacteriostatic water). Can’t be combined with promo or referral codes, bundles, or quantity discounts; crypto discount and reward points still apply. For research use only. Not for human or animal consumption.';
+  const addr = mailingAddress || '[MAILING ADDRESS REQUIRED BEFORE SENDING]';
+  const P = 'margin:0 0 16px;font-size:15px;line-height:1.6;color:#1f2330';
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Black Friday</title></head>
+<body style="margin:0;padding:0;background:#ffffff">
+<div style="max-width:560px;padding:24px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+${paras.map((t) => `<p style="${P}">${esc(t)}</p>`).join('\n')}
+<p style="${P}">You can shop here: <a href="${shopUrl}" style="color:#2563eb">omenlabs.co</a></p>
+<p style="${P}">${esc(signoff)}</p>
+<p style="${P}">Jacob<br/>Omen Labs</p>
+<p style="margin:28px 0 0;font-size:11px;line-height:1.5;color:#8a8f9c">${esc(legal)}<br/><br/>Omen Labs · ${esc(addr)}<br/><a href="${unsubscribeUrl}" style="color:#8a8f9c">Unsubscribe</a></p>
+</div></body></html>`;
+  const text = [...paras, `You can shop here: ${shopUrl}`, signoff, 'Jacob\nOmen Labs', '--', legal, `Omen Labs · ${addr}`, `Unsubscribe: ${unsubscribeUrl}`].join('\n\n');
+  return { html, text };
 }

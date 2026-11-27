@@ -10,7 +10,7 @@
 //   - Unsubscribed addresses (email_suppressions) are never mailed.
 import { verifyAdminSession } from './security.js';
 import { signOrder, verifyOrder } from './token.js';
-import { sendEmail, renderBlackFridayEmail } from './email.js';
+import { sendEmail, renderBlackFridayEmail, renderBlackFridayLetter } from './email.js';
 import { PRODUCTS } from '../src/data/products.js';
 import { isBlackFriday, BF_END } from '../src/data/blackFriday.js';
 
@@ -64,6 +64,17 @@ async function buildMessage(env, email) {
   };
 }
 
+async function buildLetter(env, email) {
+  const unsub = await unsubscribeUrl(env, email);
+  const { html, text } = renderBlackFridayLetter({ unsubscribeUrl: unsub, mailingAddress: env.MAILING_ADDRESS, shopUrl: utm('/catalog') });
+  return {
+    subject: 'Black Friday at Omen Labs',
+    html, text,
+    fromName: 'Jacob at Omen Labs',
+    headers: { 'List-Unsubscribe': `<${unsub}>, <mailto:support@omenlabs.co?subject=unsubscribe>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+  };
+}
+
 // Subscribers + everyone who has ordered or has an account, de-duplicated,
 // minus unsubscribes, test addresses, and anyone already sent this campaign.
 async function pendingRecipients(env) {
@@ -82,8 +93,10 @@ async function pendingRecipients(env) {
 // only. The recipient is fixed, so this can't be used to mail anyone else.
 export async function campaignPreview(request, env) {
   if (!env.RESEND_API_KEY) return json({ error: 'Email is not configured.' }, 500);
-  const msg = await buildMessage(env, OWNER_REVIEW_EMAIL);
-  const ok = await sendEmail(env, { to: OWNER_REVIEW_EMAIL, subject: msg.subject, html: msg.html, headers: msg.headers });
+  let variant = 'designed';
+  try { variant = (await request.json())?.variant === 'letter' ? 'letter' : 'designed'; } catch { /* default */ }
+  const msg = variant === 'letter' ? await buildLetter(env, OWNER_REVIEW_EMAIL) : await buildMessage(env, OWNER_REVIEW_EMAIL);
+  const ok = await sendEmail(env, { to: OWNER_REVIEW_EMAIL, ...msg });
   return json({ ok, to: OWNER_REVIEW_EMAIL });
 }
 
