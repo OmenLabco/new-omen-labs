@@ -260,6 +260,9 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
   // pre-composed PNGs from scripts/gen-email-art.py, since email clients
   // can't overlap images with CSS.
   const ART = `${site}/email/bf`;
+  // Bump when the art is regenerated: Gmail's image proxy caches by URL, so
+  // an unchanged link keeps showing the old picture.
+  const V = '?v=3';
   const INK = '#ffffff';
   const SUB = '#a9b3cc';
   const LINE = '#243056';
@@ -270,7 +273,7 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
   const offer = (img, tag, title, body) => `
     <td width="50%" valign="top" style="padding:6px">
       <a href="${shopUrl}" style="display:block;text-decoration:none;background:${TILE};border-radius:14px">
-        <img src="${ART}/${img}.png" width="260" alt="" style="display:block;width:100%;max-width:260px;height:auto;margin:0 auto;border:0" />
+        <img src="${ART}/${img}.png${V}" width="260" alt="" style="display:block;width:100%;max-width:260px;height:auto;margin:0 auto;border:0" />
         <div style="padding:4px 18px 20px">
           ${label(tag, ACC)}
           <div style="font-family:${SANS};font-size:22px;font-weight:800;color:${INK};margin:6px 0 4px;line-height:1.15">${title}</div>
@@ -281,7 +284,7 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
   const tile = (p) => `
     <td width="33%" valign="top" style="padding:5px">
       <a href="${p.url}" style="display:block;text-decoration:none;background:${TILE};border-radius:12px">
-        <img src="${ART}/pair-${p.art}.png" width="170" alt="${esc(p.name)}" style="display:block;width:100%;max-width:170px;height:auto;margin:0 auto;border:0" />
+        <img src="${ART}/pair-${p.art}.png${V}" width="170" alt="${esc(p.name)}" style="display:block;width:100%;max-width:170px;height:auto;margin:0 auto;border:0" />
         <div style="padding:0 12px 14px;font-family:${SANS}">
           <div style="font-size:13px;font-weight:700;color:${INK};white-space:nowrap">${esc(p.name)}</div>
           <div style="font-size:12px;color:${SUB};margin-top:2px">2 for $${Number(p.from).toFixed(2)}</div>
@@ -302,7 +305,7 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
       description: 'Buy one, get one free', discountValue: '2nd vial free',
       availabilityStarts: '2026-11-27T00:00:00-08:00', availabilityEnds: '2026-11-29T23:59:00-08:00',
     },
-    { '@context': 'http://schema.org/', '@type': 'PromotionCard', image: `${ART}/banner.jpg`, url: shopUrl, headline: 'Black Friday: buy one, get one free + 60% off 10-vial kits' },
+    { '@context': 'http://schema.org/', '@type': 'PromotionCard', image: `${ART}/banner.jpg${V}`, url: shopUrl, headline: 'Black Friday: buy one, get one free + 60% off 10-vial kits' },
   ]).replace(/</g, '\\u003c');
   const preheader = 'Buy one vial, get one free — or 60% off 10-vial kits. Black Friday weekend through Sunday at midnight PT.';
   return `<!doctype html>
@@ -320,7 +323,7 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#070a14"><tr><td align="center" style="padding:24px 10px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#121b38;border-radius:18px;overflow:hidden">
       <tr><td style="padding:0;line-height:0">
-        <a href="${shopUrl}"><img src="${ART}/banner.jpg" width="600" alt="Omen Labs Black Friday: buy one, get one free, plus 60% off 10-vial kits. Through Sunday, November 29." style="display:block;width:100%;max-width:600px;height:auto;border:0" /></a>
+        <a href="${shopUrl}"><img src="${ART}/banner.jpg${V}" width="600" alt="Omen Labs Black Friday: buy one, get one free, plus 60% off 10-vial kits. Through Sunday, November 29." style="display:block;width:100%;max-width:600px;height:auto;border:0" /></a>
       </td></tr>
       <tr><td style="padding:24px 30px 0">
         <p style="margin:0;font-family:${SANS};font-size:15px;line-height:1.6;color:${SUB}">Two of the same vial and the second is on us. Mixing it up? Any second vial is 50% off. No code needed — deals apply automatically at checkout through Sunday, November 29 at 11:59pm PT.</p>
