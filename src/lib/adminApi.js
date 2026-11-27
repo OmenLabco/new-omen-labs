@@ -194,6 +194,13 @@ export async function fetchTraffic() {
   return resp.json();
 }
 
+export async function fetchEmails() {
+  const resp = await fetch('/api/admin/emails', { headers: headers() });
+  if (resp.status === 401) { adminAuth.clear(); throw new Error('unauthorized'); }
+  if (!resp.ok) throw new Error('Failed to load emails.');
+  return resp.json();
+}
+
 export async function fetchStock() {
   const resp = await fetch('/api/admin/stock', { headers: headers() });
   if (resp.status === 401) { adminAuth.clear(); throw new Error('unauthorized'); }

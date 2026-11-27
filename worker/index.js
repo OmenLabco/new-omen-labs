@@ -55,6 +55,7 @@ import { runTrackingWatch } from './tracking.js';
 import { recordPresence, liveStats, socialProof } from './presence.js';
 import { recordCheckoutReached, funnelStats, returningStats } from './funnel.js';
 import { recordPageview, trafficStats } from './traffic.js';
+import { emailList } from './emails.js';
 import { paypalConfig, paypalCreate, paypalCapture } from './paypal.js';
 import { squareConfig, squareCreate, squareReturn, squarePay } from './square.js';
 import { campaignPreview, campaignStatus, campaignSend, unsubscribe } from './campaign.js';
@@ -247,6 +248,10 @@ async function route(request, env, url, pathname, method) {
     if (pathname === '/api/pageview') {
       if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
       return recordPageview(request, env);
+    }
+    if (pathname === '/api/admin/emails') {
+      if (method !== 'GET') return new Response('Method Not Allowed', { status: 405 });
+      return emailList(request, env);
     }
     if (pathname === '/api/admin/traffic') {
       if (method !== 'GET') return new Response('Method Not Allowed', { status: 405 });

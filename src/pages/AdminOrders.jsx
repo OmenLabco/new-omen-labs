@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Package, ChevronDown, ChevronUp, Search, Lock, LogOut, Trash2, Eye, EyeOff, Check, Copy, Download, DollarSign, Clock, Wallet, Repeat, TrendingUp, Globe } from 'lucide-react';
+import { Package, ChevronDown, ChevronUp, Search, Lock, LogOut, Trash2, Eye, EyeOff, Check, Copy, Download, DollarSign, Clock, Wallet, Repeat, TrendingUp, Globe, Mail, ShoppingBag, UserCheck, BellOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import OrderEditForm from '@/components/admin/OrderEditForm';
 import SalesDashboard from '@/components/admin/SalesDashboard';
@@ -9,7 +9,7 @@ import LiveView from '@/components/admin/LiveView';
 import StockView from '@/components/admin/StockView';
 import PromosView from '@/components/admin/PromosView';
 import NewOrderForm from '@/components/admin/NewOrderForm';
-import { adminAuth, adminLogin, adminVerify2fa, adminResend2fa, fetchOrders, fetchAffiliates, fetchCustomers, setCustomerMembership, deleteCustomer, fetchZelleSetup, runCryptoCheck, deleteOrder, fetchPayouts, markPayout, fetchSubscribers, fetchStock, fetchFunnel, fetchReturning, adjustCustomerPoints, sendCreditEmail, fetchTraffic, fetchCampaign, sendCampaignTest, sendCampaignBatch } from '@/lib/adminApi';
+import { adminAuth, adminLogin, adminVerify2fa, adminResend2fa, fetchOrders, fetchAffiliates, fetchCustomers, setCustomerMembership, deleteCustomer, fetchZelleSetup, runCryptoCheck, deleteOrder, fetchPayouts, markPayout, fetchSubscribers, fetchStock, fetchFunnel, fetchReturning, adjustCustomerPoints, sendCreditEmail, fetchTraffic, fetchEmails, fetchCampaign, sendCampaignTest, sendCampaignBatch } from '@/lib/adminApi';
 import { CRYPTO_WALLETS } from '@/data/cryptoWallets';
 
 // Build a CSV and trigger a client-side download.
@@ -115,6 +115,115 @@ function FunnelCard() {
 }
 
 // Site traffic — daily/weekly/monthly visits + where visitors come from.
+// Every address the store has collected (orders, accounts, newsletter), with
+// who has actually bought. Owner only — the endpoint 403s for staff.
+const EMAIL_FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'ordered', label: 'Ordered' },
+  { key: 'never', label: 'Never ordered' },
+  { key: 'unsub', label: 'Unsubscribed' },
+];
+function EmailsView() {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState('');
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('all');
+  useEffect(() => { fetchEmails().then(setD).catch((e) => setErr(e.message)); }, []);
+
+  if (err) return <p className="text-sm text-destructive">{err}</p>;
+  if (!d) return <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-border border-t-foreground rounded-full animate-spin" /></div>;
+
+  const t = d.totals || {};
+  const needle = q.trim().toLowerCase();
+  const rows = (d.people || []).filter((p) =>
+    (filter === 'all' || (filter === 'ordered' && p.orders > 0) || (filter === 'never' && p.orders === 0) || (filter === 'unsub' && p.unsubscribed))
+    && (!needle || p.email.includes(needle) || (p.name || '').toLowerCase().includes(needle)));
+  const fmt = (s) => (s ? new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
+  const cards = [
+    { label: 'Emails collected', value: t.all, Icon: Mail, tint: 'text-primary bg-primary/10' },
+    { label: 'Placed an order', value: t.ordered, Icon: ShoppingBag, tint: 'text-emerald-500 bg-emerald-500/10' },
+    { label: 'Have an account', value: t.accounts, Icon: UserCheck, tint: 'text-blue-500 bg-blue-500/10' },
+    { label: 'Unsubscribed', value: t.unsubscribed, Icon: BellOff, tint: 'text-amber-500 bg-amber-500/10' },
+  ];
+  const exportCsv = () => {
+    const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['Email', 'Name', 'Paid orders', 'Total spent', 'Account', 'Newsletter', 'Unsubscribed', 'First seen', 'Last order'].map(cell).join(',')];
+    for (const p of rows) lines.push([p.email, p.name, p.orders, p.spent.toFixed(2), p.account ? 'yes' : '', p.subscriber ? 'yes' : '', p.unsubscribed ? 'yes' : '', p.first_seen?.slice(0, 10), p.last_order?.slice(0, 10)].map(cell).join(','));
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `omenlabs-emails-${filter}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {cards.map((c) => (
+          <div key={c.label} className="rounded-2xl border border-border bg-card p-4">
+            <div className={`h-9 w-9 rounded-lg flex items-center justify-center mb-3 ${c.tint}`}><c.Icon className="h-4 w-4" /></div>
+            <p className="text-2xl font-bold tabular-nums leading-none">{(c.value ?? 0).toLocaleString()}</p>
+            <p className="text-[11px] text-muted-foreground mt-1.5">{c.label}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex gap-1 rounded-xl border border-border p-1">
+          {EMAIL_FILTERS.map((f) => (
+            <button key={f.key} onClick={() => setFilter(f.key)} className={`px-3 h-8 rounded-lg text-xs font-medium ${filter === f.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>{f.label}</button>
+          ))}
+        </div>
+        <div className="relative flex-1 min-w-[180px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search email or name" className="w-full h-10 pl-9 pr-3 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+        </div>
+        <button onClick={exportCsv} className="h-10 px-4 rounded-xl border border-border text-sm font-medium inline-flex items-center gap-2 hover:bg-secondary"><Download className="h-4 w-4" /> CSV</button>
+      </div>
+
+      <p className="text-xs text-muted-foreground">{rows.length.toLocaleString()} shown</p>
+      <div className="rounded-2xl border border-border bg-card overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-[11px] uppercase tracking-wider text-muted-foreground border-b border-border">
+              <th className="px-4 py-3 font-medium">Email</th>
+              <th className="px-4 py-3 font-medium text-right">Orders</th>
+              <th className="px-4 py-3 font-medium text-right">Spent</th>
+              <th className="px-4 py-3 font-medium">Source</th>
+              <th className="px-4 py-3 font-medium">First seen</th>
+              <th className="px-4 py-3 font-medium">Last order</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((p) => (
+              <tr key={p.email} className="border-b border-border/60 last:border-0">
+                <td className="px-4 py-2.5">
+                  <p className="font-medium break-all">{p.email}</p>
+                  {p.name && <p className="text-xs text-muted-foreground">{p.name}</p>}
+                </td>
+                <td className="px-4 py-2.5 text-right tabular-nums">
+                  {p.orders > 0 ? <span className="font-semibold text-emerald-600">{p.orders}</span> : <span className="text-muted-foreground">0</span>}
+                  {p.unpaid_orders > 0 && <p className="text-[10px] text-muted-foreground">+{p.unpaid_orders} unpaid</p>}
+                </td>
+                <td className="px-4 py-2.5 text-right tabular-nums">{p.spent > 0 ? `$${p.spent.toFixed(2)}` : '—'}</td>
+                <td className="px-4 py-2.5">
+                  <div className="flex flex-wrap gap-1">
+                    {p.orders > 0 && <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">Customer</span>}
+                    {p.account && <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600">Account</span>}
+                    {p.subscriber && <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary">Newsletter</span>}
+                    {p.unsubscribed && <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600">Unsubscribed</span>}
+                  </div>
+                </td>
+                <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{fmt(p.first_seen)}</td>
+                <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">{fmt(p.last_order)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 function TrafficView() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
@@ -969,9 +1078,9 @@ export default function AdminOrders() {
         <div className="mb-10 flex items-start justify-between">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Admin</span>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight">{tab === 'live' ? 'Live View' : tab === 'overview' ? 'Overview' : tab === 'traffic' ? 'Traffic' : tab === 'orders' ? 'Orders' : tab === 'profit' ? 'Profit' : tab === 'stock' ? 'Inventory' : tab === 'promos' ? 'Promo Codes' : tab === 'affiliates' ? 'Affiliates' : 'Customers'}</h1>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight">{tab === 'live' ? 'Live View' : tab === 'overview' ? 'Overview' : tab === 'traffic' ? 'Traffic' : tab === 'emails' ? 'Emails' : tab === 'orders' ? 'Orders' : tab === 'profit' ? 'Profit' : tab === 'stock' ? 'Inventory' : tab === 'promos' ? 'Promo Codes' : tab === 'affiliates' ? 'Affiliates' : 'Customers'}</h1>
             <p className="mt-1 text-sm text-muted-foreground flex items-center gap-2">
-              {tab === 'live' ? 'Who’s on your site right now' : tab === 'traffic' ? 'Site visits & traffic sources' : tab === 'orders' ? `${orders.length} total orders` : tab === 'profit' ? 'Peptide revenue, cost & profit' : tab === 'stock' ? 'Vials on hand per product' : tab === 'promos' ? 'Create & manage discount codes' : tab === 'affiliates' ? 'Affiliate partners' : tab === 'customers' ? 'Reward members' : 'Store performance'}
+              {tab === 'live' ? 'Who’s on your site right now' : tab === 'traffic' ? 'Site visits & traffic sources' : tab === 'emails' ? 'Every email collected, and who has ordered' : tab === 'orders' ? `${orders.length} total orders` : tab === 'profit' ? 'Peptide revenue, cost & profit' : tab === 'stock' ? 'Vials on hand per product' : tab === 'promos' ? 'Create & manage discount codes' : tab === 'affiliates' ? 'Affiliate partners' : tab === 'customers' ? 'Reward members' : 'Store performance'}
               {tab === 'orders' && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground/80">
                   ·
@@ -1002,7 +1111,7 @@ export default function AdminOrders() {
 
         {/* Tabs */}
         <div className="flex gap-1 mb-6 rounded-xl border border-border p-1 w-fit max-w-full overflow-x-auto scrollbar-none">
-          {(adminAuth.role() === 'admin' ? ['live', 'overview', 'traffic', 'orders', 'profit', 'stock', 'promos', 'affiliates', 'customers'] : ['live', 'overview', 'orders', 'stock', 'affiliates', 'customers']).map((t) => (
+          {(adminAuth.role() === 'admin' ? ['live', 'overview', 'traffic', 'orders', 'emails', 'profit', 'stock', 'promos', 'affiliates', 'customers'] : ['live', 'overview', 'orders', 'stock', 'affiliates', 'customers']).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -1016,6 +1125,8 @@ export default function AdminOrders() {
 
         {tab === 'live' ? (
           <LiveView onLogout={logout} />
+        ) : tab === 'emails' ? (
+          <EmailsView />
         ) : tab === 'traffic' ? (
           <TrafficView />
         ) : tab === 'overview' ? (

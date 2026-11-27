@@ -349,7 +349,7 @@ export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingA
           Offers valid Friday, November 27 through Sunday, November 29, 2026 at 11:59pm PT, on peptides only (excludes bacteriostatic water and lab supplies). Kit pricing applies to 10 vials of one product or 5 + 5 of two products. Cannot be combined with promo or referral codes, bundle pricing, or quantity discounts; crypto payment discount and reward points still apply. While supplies last.<br/><br/>
           <strong style="color:${INK}">For research use only. Not for human or animal consumption.</strong> Products are sold exclusively as laboratory reference materials.<br/><br/>
           Omen Labs · ${esc(mailingAddress || '[MAILING ADDRESS REQUIRED BEFORE SENDING]')}<br/>
-          You’re receiving this because you subscribed to Omen Labs updates or ordered from omenlabs.co.
+          You’re receiving this because you created an account or placed an order at omenlabs.co.
           <a href="${unsubscribeUrl}" style="color:${ACC};text-decoration:underline">Unsubscribe</a>
         </div>
       </td></tr>
