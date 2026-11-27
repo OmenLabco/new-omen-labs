@@ -7,6 +7,7 @@ import OmenLogo from '../components/OmenLogo';
 import CategoryFilter from '../components/CategoryFilter';
 import ProductVialImage from '../components/ProductVialImage';
 import BundlesSection from '../components/BundlesSection';
+import BlackFridayBanner from '../components/BlackFridayBanner';
 import { getStock, productStatus } from '../lib/stockApi';
 
 // Soft pastel image backdrops, picked by the product's primary category —
@@ -68,6 +69,8 @@ export default function Catalog() {
             Premium research peptides — HPLC-verified, ≥98% purity.
           </p>
         </motion.div>
+
+        <BlackFridayBanner />
 
         {/* Search */}
         <div className="relative mb-4">

@@ -13,7 +13,7 @@
 // Exit code 1 if anything FAILs. WARN = known, accepted risk (explained).
 // MANUAL = needs a human in a dashboard; the audit can't see it.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const LIVE = args.includes('--live') ? args[args.indexOf('--live') + 1] : null;
@@ -26,7 +26,8 @@ function git(...a) {
   catch (e) { return e.stdout || ''; } // git grep exits 1 on "no match"
 }
 const grep = (pattern, ...paths) => git('grep', '-nE', pattern, '--', ...paths).split('\n').filter(Boolean);
-const workerSrc = () => Object.fromEntries(git('ls-files', 'worker').split('\n').filter((f) => f.endsWith('.js')).map((f) => [f, read(f)]));
+// Read the folder, not `git ls-files`: a brand-new, uncommitted handler must not be invisible to the audit.
+const workerSrc = () => Object.fromEntries(readdirSync('worker').filter((f) => f.endsWith('.js')).map((f) => [`worker/${f}`, read(`worker/${f}`)]));
 const fnBody = (src, name, len = 600) => {
   const m = src.match(new RegExp(`export async function ${name}\\([^)]*\\)\\s*\\{`));
   return m ? src.slice(m.index + m[0].length, m.index + m[0].length + len) : null;

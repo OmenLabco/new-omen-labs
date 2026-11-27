@@ -164,6 +164,29 @@ export async function fetchReturning() {
   return resp.json();
 }
 
+export async function fetchCampaign() {
+  const resp = await fetch('/api/admin/campaign/blackfriday', { headers: headers() });
+  if (resp.status === 401) { adminAuth.clear(); throw new Error('unauthorized'); }
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || 'Failed to load campaign.');
+  return data;
+}
+
+export async function sendCampaignTest() {
+  // A small JSON body makes the browser send Content-Length (required server-side).
+  const resp = await fetch('/api/campaign/blackfriday/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || !data.ok) throw new Error(data.error || 'Test email failed.');
+  return data;
+}
+
+export async function sendCampaignBatch() {
+  const resp = await fetch('/api/admin/campaign/blackfriday/send', { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: '{}' });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || 'Send failed.');
+  return data;
+}
+
 export async function fetchTraffic() {
   const resp = await fetch('/api/admin/traffic', { headers: headers() });
   if (resp.status === 401) { adminAuth.clear(); throw new Error('unauthorized'); }

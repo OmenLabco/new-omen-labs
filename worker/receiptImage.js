@@ -114,6 +114,8 @@ export async function receiptImage(order, { title = 'Order Confirmed', message, 
   const cryptoDiscount = Number(order.crypto_discount ?? 0);
   const affiliateDiscount = Number(order.affiliate_discount ?? 0);
   const pointsValue = Number(order.points_value ?? 0);
+  const bundleDiscount = Number(order.bundle_discount ?? 0);
+  const promoDiscount = Number(order.promo_discount ?? 0);
   const pointsEarned = Number(order.points_earned ?? 0);
   const total = Number(order.total ?? subtotal + shipping - cryptoDiscount - affiliateDiscount - pointsValue);
 
@@ -152,7 +154,7 @@ export async function receiptImage(order, { title = 'Order Confirmed', message, 
     170 + // addresses
     60 + // payment
     items.length * 62 +
-    (2 + (cryptoDiscount > 0 ? 1 : 0) + (affiliateDiscount > 0 ? 1 : 0) + (pointsValue > 0 ? 1 : 0) + 1) * 40 + // totals rows
+    (2 + (promoDiscount > 0 ? 1 : 0) + (bundleDiscount > 0 ? 1 : 0) + (cryptoDiscount > 0 ? 1 : 0) + (affiliateDiscount > 0 ? 1 : 0) + (pointsValue > 0 ? 1 : 0) + 1) * 40 + // totals rows
     (pointsEarned > 0 ? 40 : 0) + // points-earned note
     (tracking ? 100 : 0) +
     150; // questions + footer + buffer
@@ -191,6 +193,8 @@ export async function receiptImage(order, { title = 'Order Confirmed', message, 
       <div style="display:flex;flex-direction:column;padding:16px 24px">
         ${totalRow('Subtotal', `$${subtotal.toFixed(2)}`)}
         ${totalRow(order.shipping_method ? `Shipping (${order.shipping_method})` : 'Shipping', `$${shipping.toFixed(2)}`)}
+        ${promoDiscount > 0 ? totalRow('Black Friday deal', `-$${promoDiscount.toFixed(2)}`, { color: BLUE, valueColor: BLUE }) : ''}
+        ${bundleDiscount > 0 ? totalRow('Bundle discount', `-$${bundleDiscount.toFixed(2)}`, { color: BLUE, valueColor: BLUE }) : ''}
         ${affiliateDiscount > 0 ? totalRow(`Affiliate discount (${subtotal > 0 ? Math.round((affiliateDiscount / subtotal) * 100) : 0}%)`, `-$${affiliateDiscount.toFixed(2)}`, { color: BLUE, valueColor: BLUE }) : ''}
         ${cryptoDiscount > 0 ? totalRow('Crypto discount (10%)', `-$${cryptoDiscount.toFixed(2)}`, { color: BLUE, valueColor: BLUE }) : ''}
         ${pointsValue > 0 ? totalRow('Points redeemed', `-$${pointsValue.toFixed(2)}`, { color: BLUE, valueColor: BLUE }) : ''}

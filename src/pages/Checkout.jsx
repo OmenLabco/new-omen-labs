@@ -9,6 +9,7 @@ import { customerAuth, customerMe } from '@/lib/customerApi';
 import { FREE_SHIP_THRESHOLD } from '@/lib/shipping';
 import { PRODUCTS, PAYPAL_OK_SKUS } from '@/data/products';
 import { computeBundleDiscount } from '@/data/bundles';
+import { computeBlackFriday } from '@/data/blackFriday';
 
 // SKU → base unit price, so the checkout summary can mirror the server's
 // authoritative bundle-discount math (one source of truth for the value).
@@ -343,18 +344,24 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.email]);
 
-  const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  // Black Friday weekend (same function the server uses). When it applies, lines
+  // are priced at the base catalog price and it replaces quantity tiers, bundles
+  // and codes; crypto 10% and points still stack on top.
+  const blackFriday = computeBlackFriday(items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, price: SKU_PRICE[i.product_id] ?? i.price })));
+  const bfActive = blackFriday.discount > 0;
+  const linePrice = (i) => (bfActive ? (SKU_PRICE[i.product_id] ?? i.price) : i.price);
+  const subtotal = items.reduce((s, i) => s + linePrice(i) * i.quantity, 0);
 
   // Bundle discount (mirrors the server) — applies when a full set is in the
   // cart. Everything else layers on the POST-BUNDLE amount.
-  const bundleResult = computeBundleDiscount(items, (sku) => SKU_PRICE[sku] ?? null);
+  const bundleResult = bfActive ? { discount: 0, applied: [] } : computeBundleDiscount(items, (sku) => SKU_PRICE[sku] ?? null);
   const bundleDiscount = bundleResult.discount;
   const hasBundle = bundleDiscount > 0;
-  const postBundle = Math.max(0, subtotal - bundleDiscount);
+  const postBundle = Math.max(0, subtotal - bundleDiscount - blackFriday.discount);
 
   const cryptoDiscount = payment === 'crypto' ? postBundle * CRYPTO_DISCOUNT_RATE : 0;
-  // A bundle is exclusive with the affiliate customer-discount (crypto/promo still stack).
-  const affiliateDiscount = (affiliate && !hasBundle) ? postBundle * ((affiliate.discountPct || 10) / 100) : 0;
+  // A bundle or Black Friday deal is exclusive with codes (crypto/points still stack).
+  const affiliateDiscount = (affiliate && !hasBundle && !bfActive) ? postBundle * ((affiliate.discountPct || 10) / 100) : 0;
 
   // Points redemption (logged-in only): 100 pts = $5
   const redeemablePoints = account ? Math.floor((account.points || 0) / 100) * 100 : 0;
@@ -368,7 +375,7 @@ export default function Checkout() {
   const shipOpt = SHIPPING_OPTIONS.find((o) => o.id === shipMethod); // undefined until the customer picks
   const shippingChosen = !!shipOpt;
   const shipping = freeShipping ? 0 : (shipOpt ? shipOpt.price : 0);
-  const total = subtotal - bundleDiscount - cryptoDiscount - affiliateDiscount - pointsValue + shipping;
+  const total = subtotal - bundleDiscount - blackFriday.discount - cryptoDiscount - affiliateDiscount - pointsValue + shipping;
   const canSubmit = shippingChosen && !!payment;
 
   // PayPal — only for carts made up entirely of PayPal-safe supplies, and only
@@ -582,10 +589,10 @@ export default function Checkout() {
                 <div>
                   <p className="text-sm font-medium">{item.product_name}</p>
                   <p className="font-mono text-[11px] text-muted-foreground mt-0.5">
-                    {item.quantity} × ${item.price.toFixed(2)}
+                    {item.quantity} × ${linePrice(item).toFixed(2)}
                   </p>
                 </div>
-                <span className="text-sm font-semibold shrink-0">${(item.price * item.quantity).toFixed(2)}</span>
+                <span className="text-sm font-semibold shrink-0">${(linePrice(item) * item.quantity).toFixed(2)}</span>
               </div>
             ))}
           </div>
@@ -593,6 +600,18 @@ export default function Checkout() {
             <div className="flex justify-between text-muted-foreground">
               <span>Subtotal</span><span>${subtotal.toFixed(2)}</span>
             </div>
+            {bfActive && (
+              <div className="flex justify-between text-emerald-500">
+                <span className="truncate pr-2">
+                  Black Friday · {[
+                    blackFriday.kits ? `${blackFriday.kits} kit${blackFriday.kits > 1 ? 's' : ''} 60% off` : '',
+                    blackFriday.freeVials ? `${blackFriday.freeVials} free vial${blackFriday.freeVials > 1 ? 's' : ''}` : '',
+                    blackFriday.halfOffVials ? `${blackFriday.halfOffVials} vial${blackFriday.halfOffVials > 1 ? 's' : ''} 50% off` : '',
+                  ].filter(Boolean).join(' · ')}
+                </span>
+                <span className="shrink-0">-${blackFriday.discount.toFixed(2)}</span>
+              </div>
+            )}
             {bundleResult.applied.map((b) => (
               <div key={b.id} className="flex justify-between text-emerald-500">
                 <span className="truncate pr-2">Bundle · {b.name} ({b.pct}%)</span><span className="shrink-0">-${b.amount.toFixed(2)}</span>
@@ -651,11 +670,16 @@ export default function Checkout() {
         {/* Affiliate / referral code */}
         <div className="p-6 rounded-2xl border border-border bg-card mb-6">
           <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-5">Promo or Referral Code</h2>
+          {bfActive && (
+            <p className="mb-3 text-sm text-amber-600">
+              Black Friday pricing is applied to this order, so promo and referral codes can’t be combined with it.
+            </p>
+          )}
           {affiliate ? (
             <div className="flex items-center justify-between gap-2 h-11 px-3 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06]">
               <span className="inline-flex items-center gap-2 text-sm font-medium text-emerald-600 min-w-0">
                 <Check className="h-4 w-4 shrink-0" />
-                <span className="truncate"><span className="font-mono font-semibold">{affiliate.code}</span> — {hasBundle ? 'bundle pricing applied instead' : `${affiliate.discountPct}% off applied`}</span>
+                <span className="truncate"><span className="font-mono font-semibold">{affiliate.code}</span> — {bfActive ? 'Black Friday pricing applied instead' : hasBundle ? 'bundle pricing applied instead' : `${affiliate.discountPct}% off applied`}</span>
               </span>
               <button type="button" onClick={removeCode} className="shrink-0 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
                 <X className="h-3.5 w-3.5" /> Remove

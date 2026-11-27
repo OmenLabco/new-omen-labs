@@ -12,6 +12,7 @@ import { priceFor } from './prices.js';
 import { getStockMap, decrementStockForOrder } from './stock.js';
 import { getPromo, promoUsable, incrementPromoUse } from './promos.js';
 import { computeBundleDiscount } from '../src/data/bundles.js';
+import { computeBlackFriday } from '../src/data/blackFriday.js';
 import { AWAITING_COA_SKUS } from '../src/data/products.js';
 import { markCheckoutConverted } from './funnel.js';
 
@@ -203,6 +204,15 @@ export async function processOrder(body, env, opts = {}) {
     }
   }
 
+  // ---- Black Friday weekend (BOGO / 60% kits) ----
+  // Computed on BASE prices by the same function the checkout page uses. When it
+  // applies, it replaces quantity tiers, bundle deals and codes — it never stacks
+  // with them. Crypto 10% and reward points still apply on top (owner's call).
+  const blackFriday = computeBlackFriday(pricedItems.map((it) => ({ ...it, price: priceFor(it.product_id).price })));
+  const bfActive = blackFriday.discount > 0;
+  if (bfActive) for (const it of pricedItems) it.price = priceFor(it.product_id).price;
+  const promoDealDiscount = bfActive ? blackFriday.discount : 0;
+
   // From here on, use the server-priced line items only.
   const items = pricedItems;
   const subtotal = +(items.reduce((s, i) => s + i.price * i.quantity, 0)).toFixed(2);
@@ -211,16 +221,17 @@ export async function processOrder(body, env, opts = {}) {
   // Applies when a full bundle set is in the cart. Priced from our own table.
   // Every downstream discount (crypto, code, points) is computed on the
   // POST-BUNDLE amount so they layer on the already-discounted stack.
-  const bundleResult = computeBundleDiscount(items, (sku) => priceFor(sku)?.price ?? null);
+  const bundleResult = bfActive ? { discount: 0 } : computeBundleDiscount(items, (sku) => priceFor(sku)?.price ?? null);
   const bundleDiscount = bundleResult.discount;
   const hasBundle = bundleDiscount > 0;
-  const postBundle = +(subtotal - bundleDiscount).toFixed(2);
+  const postBundle = +(subtotal - bundleDiscount - promoDealDiscount).toFixed(2);
 
   const isCrypto = payment_method === 'crypto';
   const cryptoDiscount = isCrypto ? +(postBundle * CRYPTO_DISCOUNT_RATE).toFixed(2) : 0;
 
   // Validate affiliate code against the database
-  const affiliate = affiliate_code ? await getAffiliateByCode(env, affiliate_code) : null;
+  // Codes don't stack with the Black Friday deals (no discount, no commission).
+  const affiliate = (affiliate_code && !bfActive) ? await getAffiliateByCode(env, affiliate_code) : null;
   const affCode = affiliate ? affiliate.code : null;
   // New customers get 20% off; returning customers get 10%
   const newCustomer = affiliate ? await isNewCustomer(env, customer.email) : false;
@@ -236,7 +247,7 @@ export async function processOrder(body, env, opts = {}) {
   // Promo codes STACK with a bundle (applied to the post-bundle amount).
   let promoCode = null;
   let promoDiscount = 0;
-  if (!affiliate && affiliate_code) {
+  if (!affiliate && affiliate_code && !bfActive) {
     const promo = await getPromo(env, affiliate_code);
     if (promo && promoUsable(promo) && (!promo.firstOrderOnly || await isNewCustomer(env, customer.email))) {
       promoCode = promo.code;
@@ -262,7 +273,7 @@ export async function processOrder(body, env, opts = {}) {
     pointsValue = Math.min(+(pointsRedeemed * POINTS_REDEEM_VALUE).toFixed(2), Math.max(0, maxValue));
   }
 
-  const discount = +(bundleDiscount + cryptoDiscount + codeDiscount + pointsValue).toFixed(2);
+  const discount = +(bundleDiscount + promoDealDiscount + cryptoDiscount + codeDiscount + pointsValue).toFixed(2);
   const shipOpt = SHIPPING_OPTIONS[shipping_method] || SHIPPING_OPTIONS.ground;
   // Free shipping for VIP members, or any order at/above the threshold.
   const FREE_SHIP_THRESHOLD = 150; // KEEP IN SYNC with src/lib/shipping.js
@@ -313,10 +324,12 @@ export async function processOrder(body, env, opts = {}) {
       try { await env.DB.prepare('ALTER TABLE orders ADD COLUMN bundle_discount REAL DEFAULT 0').run(); } catch {}
       // Company / organization name column (lazy migration) — compliance.
       try { await env.DB.prepare('ALTER TABLE orders ADD COLUMN company_name TEXT').run(); } catch {}
+      // Black Friday deal discount (lazy migration).
+      try { await env.DB.prepare('ALTER TABLE orders ADD COLUMN promo_discount REAL DEFAULT 0').run(); } catch {}
       await env.DB.prepare(
         `INSERT INTO orders
-         (order_number, customer_name, customer_email, customer_phone, company, company_name, address, address2, city, state, zip, country, notes, items, subtotal, shipping_cost, shipping_method, discount, crypto_discount, affiliate_discount, bundle_discount, affiliate_code, commission, points_earned, points_redeemed, points_value, total, payment_method, billing, status, created_date)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+         (order_number, customer_name, customer_email, customer_phone, company, company_name, address, address2, city, state, zip, country, notes, items, subtotal, shipping_cost, shipping_method, discount, crypto_discount, affiliate_discount, bundle_discount, promo_discount, affiliate_code, commission, points_earned, points_redeemed, points_value, total, payment_method, billing, status, created_date)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
       )
         .bind(
           order_number,
@@ -340,6 +353,7 @@ export async function processOrder(body, env, opts = {}) {
           cryptoDiscount,
           codeDiscount,
           bundleDiscount,
+          promoDealDiscount,
           codeUsed,
           commission,
           pointsEarned,
@@ -389,6 +403,7 @@ export async function processOrder(body, env, opts = {}) {
     discount,
     crypto_discount: cryptoDiscount,
     affiliate_discount: codeDiscount,
+    promo_discount: promoDealDiscount,
     affiliate_code: codeUsed,
     commission,
     points_earned: pointsEarned,

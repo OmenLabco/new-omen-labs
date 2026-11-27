@@ -57,6 +57,7 @@ import { recordCheckoutReached, funnelStats, returningStats } from './funnel.js'
 import { recordPageview, trafficStats } from './traffic.js';
 import { paypalConfig, paypalCreate, paypalCapture } from './paypal.js';
 import { squareConfig, squareCreate, squareReturn, squarePay } from './square.js';
+import { campaignPreview, campaignStatus, campaignSend, unsubscribe } from './campaign.js';
 import { createPaymentSession, paymentCallback, paymentStatus } from './payment.js';
 import { handleIncomingEmail } from './emailIn.js';
 
@@ -103,9 +104,12 @@ const LIMITS = {
   '/api/zelle/notify': { max: 60, windowMs: M10 },
   '/api/shipstation/webhook': { max: 120, windowMs: M10 },
   '/api/pay/callback': { max: 120, windowMs: M10 },
+  // Marketing: the test send only mails the owner, but don't let it be spammed.
+  '/api/campaign/blackfriday/preview': { max: 5, windowMs: H1, globalMax: 5 },
+  '/api/unsubscribe': { max: 30, windowMs: M10 },
 };
 // Webhook senders we don't control may stream bodies without Content-Length.
-const NO_LENGTH_OK = new Set(['/api/zelle/notify', '/api/shipstation/webhook', '/api/pay/callback']);
+const NO_LENGTH_OK = new Set(['/api/zelle/notify', '/api/shipstation/webhook', '/api/pay/callback', '/api/unsubscribe']);
 const MAX_BODY_BYTES = 100 * 1024; // 100 KB cap on any request body
 
 const STATUS_MESSAGE = {
@@ -212,6 +216,21 @@ async function route(request, env, url, pathname, method) {
     }
     if (pathname === '/api/square/return') {
       return squareReturn(request, env);
+    }
+    if (pathname === '/api/campaign/blackfriday/preview') {
+      if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+      return campaignPreview(request, env);
+    }
+    if (pathname === '/api/admin/campaign/blackfriday') {
+      if (method !== 'GET') return new Response('Method Not Allowed', { status: 405 });
+      return campaignStatus(request, env);
+    }
+    if (pathname === '/api/admin/campaign/blackfriday/send') {
+      if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+      return campaignSend(request, env);
+    }
+    if (pathname === '/api/unsubscribe') {
+      return unsubscribe(request, env);
     }
     if (pathname === '/api/square/pay') {
       if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });

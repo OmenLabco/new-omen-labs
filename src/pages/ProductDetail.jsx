@@ -7,6 +7,7 @@ import { PRODUCTS, getProductBySlug } from '@/data/products';
 import { cart } from '@/lib/cart';
 import ProductVialImage from '../components/ProductVialImage';
 import BundlesSection from '../components/BundlesSection';
+import BlackFridayBanner from '../components/BlackFridayBanner';
 import { Button } from '@/components/ui/button';
 import PurityBadge from '../components/PurityBadge';
 import { DISCOUNT_TIERS, getDiscountPct, getDiscountedPrice } from '../lib/discountTiers';
@@ -105,6 +106,9 @@ export default function ProductDetail() {
           <ArrowLeft className="h-4 w-4" />
           Back to Catalog
         </Link>
+
+        {/* Deals cover peptides only — not lab supplies, not awaiting-COA items. */}
+        {product.category !== 'Lab Supplies' && !product.awaiting_coa && <BlackFridayBanner compact />}
 
         {/* Mobile title (shows above the image; desktop title lives in right column) */}
         <div className="lg:hidden mb-5">

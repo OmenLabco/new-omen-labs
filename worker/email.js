@@ -249,6 +249,84 @@ export function renderImageEmail({ imageUrl, order, heading = 'Order Confirmed',
 </html>`;
 }
 
+// Black Friday weekend marketing email. Real HTML (not one big image) so it
+// reads, scales, and passes spam filters; product renders are hosted images.
+// Compliance: research-use wording only, no benefit claims; footer carries the
+// physical address and an unsubscribe link (CAN-SPAM).
+export function renderBlackFridayEmail({ products = [], unsubscribeUrl, mailingAddress, shopUrl }) {
+  const B = '#5b8bf7';
+  const card = (label, big, body) => `
+    <td width="50%" valign="top" style="padding:6px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL};border:1px solid ${BORDER};border-radius:14px">
+        <tr><td style="padding:20px 18px">
+          <div style="font-family:${MONO};font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${B}">${label}</div>
+          <div style="font-size:26px;font-weight:800;color:${WHITE};margin:8px 0 6px;line-height:1.1">${big}</div>
+          <div style="font-size:13px;line-height:1.5;color:${MUTED}">${body}</div>
+        </td></tr>
+      </table>
+    </td>`;
+  const tile = (p) => `
+    <td width="50%" valign="top" style="padding:6px">
+      <a href="${p.url}" style="text-decoration:none;display:block;background:${PANEL};border:1px solid ${BORDER};border-radius:14px;overflow:hidden">
+        <img src="${p.image}" width="270" alt="${esc(p.name)}" style="display:block;width:100%;height:auto;border:0" />
+        <div style="padding:12px 14px 14px">
+          <div style="font-size:15px;font-weight:700;color:${WHITE}">${esc(p.name)}</div>
+          <div style="font-size:13px;color:${MUTED};margin-top:2px">From $${Number(p.from).toFixed(2)}</div>
+          <div style="font-family:${MONO};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${B};margin-top:8px">2nd vial free</div>
+        </div>
+      </a>
+    </td>`;
+  const rows = [];
+  for (let i = 0; i < products.length; i += 2) rows.push(`<tr>${tile(products[i])}${products[i + 1] ? tile(products[i + 1]) : '<td width="50%"></td>'}</tr>`);
+  const preheader = 'Buy one vial, get one free — or 60% off 10-vial kits. Black Friday weekend through Sunday at midnight PT.';
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>Black Friday Weekend — Omen Labs</title>
+</head>
+<body style="margin:0;padding:0;background:${BG};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${BG}">${preheader}${'&#847;&zwnj;&nbsp;'.repeat(80)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BG}"><tr><td align="center" style="padding:28px 12px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${CARD};border:1px solid ${BORDER};border-radius:18px">
+      <tr><td style="padding:34px 30px 8px">
+        <div style="font-family:${MONO};font-size:12px;letter-spacing:6px;color:${B}">OMEN&nbsp;LABS</div>
+        <div style="font-family:${MONO};font-size:11px;letter-spacing:4px;text-transform:uppercase;color:${MUTED};margin-top:26px">Black Friday Weekend</div>
+        <h1 style="margin:10px 0 0;font-size:36px;line-height:1.08;color:${WHITE};font-weight:800;letter-spacing:-0.5px">Buy one,<br/>get one free.</h1>
+        <p style="margin:14px 0 0;font-size:15px;line-height:1.6;color:${MUTED}">Two of the same vial and the second is on us. Mixing it up? Any second vial is 50% off. Through Sunday, November 29.</p>
+      </td></tr>
+      <tr><td style="padding:18px 24px 4px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          ${card('Buy one, get one', '2nd vial free', 'Identical vials: the second is free. Different vials: the second is 50% off.')}
+          ${card('10-vial kits', '60% off', '10 of one vial, or split it 5 + 5 between two. Kit pricing applies automatically.')}
+        </tr></table>
+      </td></tr>
+      <tr><td align="center" style="padding:22px 30px 8px">
+        <a href="${shopUrl}" style="display:inline-block;background:${B};color:${WHITE};text-decoration:none;font-weight:700;font-size:15px;padding:15px 34px;border-radius:999px">Shop the sale</a>
+        <div style="font-size:12px;color:${MUTED};margin-top:10px">No code needed — deals apply automatically at checkout.</div>
+      </td></tr>
+      <tr><td style="padding:26px 24px 6px">
+        <div style="font-family:${MONO};font-size:11px;letter-spacing:4px;text-transform:uppercase;color:${MUTED};padding:0 6px 8px">Third-party tested · COA on every product</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows.join('')}</table>
+      </td></tr>
+      <tr><td style="padding:22px 30px 30px">
+        <div style="border-top:1px solid ${BORDER};padding-top:18px;font-size:11px;line-height:1.6;color:#6b7390">
+          Offers valid Friday, November 27 through Sunday, November 29, 2026 at 11:59pm PT, on peptides only (excludes bacteriostatic water and lab supplies). Kit pricing applies to 10 vials of one product or 5 + 5 of two products. Cannot be combined with promo or referral codes, bundle pricing, or quantity discounts; crypto payment discount and reward points still apply. While supplies last.<br/><br/>
+          <strong style="color:#8a93ad">For research use only. Not for human or animal consumption.</strong> Products are sold exclusively as laboratory reference materials.<br/><br/>
+          Omen Labs · ${esc(mailingAddress || '[MAILING ADDRESS REQUIRED BEFORE SENDING]')}<br/>
+          You’re receiving this because you subscribed to Omen Labs updates or ordered from omenlabs.co.
+          <a href="${unsubscribeUrl}" style="color:${B};text-decoration:underline">Unsubscribe</a>
+        </div>
+      </td></tr>
+    </table>
+  </td></tr></table>
+</body>
+</html>`;
+}
+
 // Generic single-image email (no order context) — e.g. account-credit notices.
 export function renderImageOnlyEmail({ imageUrl, heading = 'Omen Labs', preheader = '', alt = '' }) {
   return `<!doctype html>
@@ -336,14 +414,14 @@ export function renderRestockBack({ productName, url }) {
 }
 
 // Helper to send via Resend
-export async function sendEmail(env, { to, subject, html, replyTo }) {
+export async function sendEmail(env, { to, subject, html, replyTo, headers }) {
   if (!env.RESEND_API_KEY) return false;
   const from = env.ORDER_FROM_EMAIL || 'Omen Labs <orders@omenlabs.co>';
   try {
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
+      body: JSON.stringify({ from, to: [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}), ...(headers ? { headers } : {}) }),
     });
     return resp.ok;
   } catch {

@@ -9,7 +9,7 @@ import LiveView from '@/components/admin/LiveView';
 import StockView from '@/components/admin/StockView';
 import PromosView from '@/components/admin/PromosView';
 import NewOrderForm from '@/components/admin/NewOrderForm';
-import { adminAuth, adminLogin, adminVerify2fa, adminResend2fa, fetchOrders, fetchAffiliates, fetchCustomers, setCustomerMembership, deleteCustomer, fetchZelleSetup, runCryptoCheck, deleteOrder, fetchPayouts, markPayout, fetchSubscribers, fetchStock, fetchFunnel, fetchReturning, adjustCustomerPoints, sendCreditEmail, fetchTraffic } from '@/lib/adminApi';
+import { adminAuth, adminLogin, adminVerify2fa, adminResend2fa, fetchOrders, fetchAffiliates, fetchCustomers, setCustomerMembership, deleteCustomer, fetchZelleSetup, runCryptoCheck, deleteOrder, fetchPayouts, markPayout, fetchSubscribers, fetchStock, fetchFunnel, fetchReturning, adjustCustomerPoints, sendCreditEmail, fetchTraffic, fetchCampaign, sendCampaignTest, sendCampaignBatch } from '@/lib/adminApi';
 import { CRYPTO_WALLETS } from '@/data/cryptoWallets';
 
 // Build a CSV and trigger a client-side download.
@@ -219,6 +219,57 @@ function TrafficView() {
 }
 
 // Returning-customer rate — share of buyers who ordered more than once (owner excluded).
+// Black Friday email: test to the owner, then a guarded send to everyone.
+function CampaignCard() {
+  const [s, setS] = useState(null);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState('');
+  const load = () => fetchCampaign().then(setS).catch((e) => setMsg(e.message));
+  useEffect(() => { load(); }, []);
+  if (!s) return msg ? <p className="text-xs text-destructive mb-6">{msg}</p> : null;
+
+  const test = async () => {
+    setBusy('test'); setMsg('');
+    try { const r = await sendCampaignTest(); setMsg(`Test sent to ${r.to}.`); } catch (e) { setMsg(e.message); }
+    setBusy('');
+  };
+  const sendAll = async () => {
+    if (!window.confirm(`Send "${s.subject}" to ${s.pending} people now?\n\nThis emails real customers and can't be undone. Everyone gets an unsubscribe link, and nobody is emailed twice.`)) return;
+    setBusy('all'); setMsg('');
+    let total = 0;
+    try {
+      for (;;) {
+        const r = await sendCampaignBatch();
+        total += r.sent;
+        setMsg(`Sending… ${total} sent, ${r.remaining} to go.`);
+        if (!r.ok) throw new Error(`Stopped after ${total} sent — the email provider rejected a batch. Press Send again to retry the rest.`);
+        if (r.remaining === 0 || r.sent === 0) break;
+      }
+      setMsg(`Done — sent to ${total} people.`);
+    } catch (e) { setMsg(e.message); }
+    setBusy('');
+    load();
+  };
+
+  const blocked = !s.active ? 'Sale window has ended.' : !s.mailingAddressSet ? 'Add MAILING_ADDRESS in Cloudflare (legally required) to enable sending.' : '';
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5 mb-6">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <p className="text-sm font-semibold">Black Friday email</p>
+          <p className="text-[11px] text-muted-foreground">“{s.subject}” · {s.pending} ready to send · {s.sent} already sent</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" className="h-9 text-xs" disabled={!!busy} onClick={test}>{busy === 'test' ? 'Sending…' : 'Send test to me'}</Button>
+          <Button className="h-9 text-xs" disabled={!!busy || !!blocked || s.pending === 0} onClick={sendAll}>{busy === 'all' ? 'Sending…' : `Send to all (${s.pending})`}</Button>
+        </div>
+      </div>
+      {blocked && <p className="text-[11px] text-amber-600 mt-3">{blocked}</p>}
+      {msg && <p className="text-[11px] text-muted-foreground mt-3">{msg}</p>}
+    </div>
+  );
+}
+
 function ReturningCustomersCard() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
@@ -975,6 +1026,8 @@ export default function AdminOrders() {
             {!loading && <FunnelCard />}
             {/* Returning-customer rate */}
             {!loading && <ReturningCustomersCard />}
+            {/* Black Friday email campaign (owner only) */}
+            {!loading && adminAuth.role() === 'admin' && <CampaignCard />}
             {/* Sales dashboard */}
             {!loading && orders.length > 0 && <SalesDashboard orders={orders} />}
             {/* Payment automation reference */}
