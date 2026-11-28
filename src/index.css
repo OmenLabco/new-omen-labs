@@ -185,3 +185,11 @@
 
 /* Prices, totals and counts line up digit-for-digit (tabular figures). */
 body { font-variant-numeric: tabular-nums; }
+
+/* Age-gate vials: a slow drift and sway, each on its own timing. */
+@keyframes gate-float {
+  0%, 100% { transform: translateY(0) rotate(var(--r)); }
+  50% { transform: translateY(-12px) rotate(calc(var(--r) + 4deg)); }
+}
+.gate-vial { animation: gate-float 8s ease-in-out infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .gate-vial { animation: none; transform: rotate(var(--r)); } }
