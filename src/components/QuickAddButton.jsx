@@ -49,7 +49,7 @@ export default function QuickAddButton({ product, stock = {}, soldOut = false, a
   if (blocked) {
     if (size === 'icon') return null;
     return (
-      <span className={`pointer-events-none block w-full text-center rounded-full font-bold ${pad} bg-secondary text-muted-foreground`}>
+      <span className={`pointer-events-none flex w-full items-center justify-center text-center rounded-full font-bold ${pad} bg-secondary text-muted-foreground`}>
         {blocked}
       </span>
     );

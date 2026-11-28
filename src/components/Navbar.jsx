@@ -66,9 +66,9 @@ export default function Navbar({ cartCount = 0, onCartOpen, promo = false }) {
       )}
       <div className="max-w-7xl mx-auto px-5 sm:px-6 h-[68px] flex items-center justify-between">
         {/* Brand */}
-        <Link to="/" className="flex items-center gap-3 group">
+        <Link to="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3 group">
           <OmenLogo size={26} className="text-primary transition-transform group-hover:scale-110" />
-          <span className="font-extrabold tracking-[0.18em] uppercase text-[15px]">Omen Labs</span>
+          <span className="whitespace-nowrap font-extrabold tracking-[0.12em] sm:tracking-[0.18em] uppercase text-[14px] sm:text-[15px]">Omen Labs</span>
         </Link>
 
         {/* Desktop links */}
