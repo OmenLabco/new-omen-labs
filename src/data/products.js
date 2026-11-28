@@ -1,4 +1,4 @@
-import { salePrice } from './salePrices.js';
+import { salePrice, scheduledPrice } from './salePrices.js';
 // Product catalog. Prices sourced from Omen_Labs_Pricing.xlsx (June 2026).
 // Each product has `variants` (dose + price). `price`/`dosage` mirror the first
 // variant for backward compatibility. `coming_soon: true` = listed, not purchasable.
@@ -33,9 +33,9 @@ const ALL_PRODUCTS = [
     sequence: "His-Ala-Glu-Gly-Thr-Phe-Thr-Ser-Asp-Val-Ser-Ser-Tyr-Leu-Glu-Gly",
     purity: 99.5,
     variants: [
-      { dose: "10mg", price: 80, coa: "/coa/glp-rt-10mg.pdf", image: "/products/glp-rt-10mg.jpg" },
-      { dose: "20mg", price: 100, coa: "/coa/glp-rt-20mg.pdf", image: "/products/glp-rt-20mg.jpg" },
-      { dose: "30mg", price: 130, image: "/products/glp-rt-30mg.jpg" },
+      { dose: "10mg", price: 79.99, coa: "/coa/glp-rt-10mg.pdf", image: "/products/glp-rt-10mg.jpg" },
+      { dose: "20mg", price: 99.99, coa: "/coa/glp-rt-20mg.pdf", image: "/products/glp-rt-20mg.jpg" },
+      { dose: "30mg", price: 129.99, image: "/products/glp-rt-30mg.jpg" },
     ],
     storage: GENERIC_STORAGE,
     image: "/products/glp-rt-10mg.jpg",
@@ -98,7 +98,7 @@ const ALL_PRODUCTS = [
     purity: 99.8,
     variants: [
       { dose: "5mg", price: 39.99 },
-      { dose: "10mg", price: 50, coa: "/coa/bpc-157-10mg.jpg" },
+      { dose: "10mg", price: 49.99, coa: "/coa/bpc-157-10mg.jpg" },
     ],
     storage: GENERIC_STORAGE,
     image: "/products/bpc-157.jpg",
@@ -118,7 +118,7 @@ const ALL_PRODUCTS = [
     sequence: "Gly-His-Lys-Cu",
     purity: 99.6,
     variants: [
-      { dose: "50mg", price: 35, coa: "/coa/ghk-cu-50mg.jpg" },
+      { dose: "50mg", price: 34.99, coa: "/coa/ghk-cu-50mg.jpg" },
       { dose: "100mg", price: 44.99 },
     ],
     storage: "Store at -20°C. Protect from moisture. Reconstituted: 2-8°C.",
@@ -140,7 +140,7 @@ const ALL_PRODUCTS = [
     purity: 99.1,
     variants: [
       { dose: "5mg", price: 29.99 },
-      { dose: "10mg", price: 40 },
+      { dose: "10mg", price: 39.99 },
     ],
     storage: GENERIC_STORAGE,
     image: "/products/semax.jpg",
@@ -161,7 +161,7 @@ const ALL_PRODUCTS = [
     purity: 99.0,
     variants: [
       { dose: "5mg", price: 29.99, image: "/products/selank-5mg.png" },
-      { dose: "10mg", price: 70, image: "/products/selank-10mg.png" },
+      { dose: "10mg", price: 69.99, image: "/products/selank-10mg.png" },
     ],
     storage: GENERIC_STORAGE,
     image: "/products/selank-5mg.png",
@@ -181,7 +181,7 @@ const ALL_PRODUCTS = [
     molecular_weight: "1,847.9 Da",
     sequence: "",
     purity: 99.2,
-    variants: [{ dose: "80mg", price: 85, coa: "/coa/klow-80mg.jpg" }],
+    variants: [{ dose: "80mg", price: 84.99, coa: "/coa/klow-80mg.jpg" }],
     storage: "Store at -20°C. Reconstituted: 2-8°C, use within 28 days.",
     image: "/products/klow.jpg",
     paired_products: ["GLP-3 RT", "BPC-157"],
@@ -199,7 +199,7 @@ const ALL_PRODUCTS = [
     molecular_weight: "2,156.4 Da",
     sequence: "",
     purity: 98.7,
-    variants: [{ dose: "70mg", price: 75 }],
+    variants: [{ dose: "70mg", price: 74.99 }],
     storage: "Store at -20°C. Reconstituted: 2-8°C, use within 21 days.",
     image: "/products/glow.png",
     paired_products: ["GHK-Cu", "MT2"],
@@ -219,8 +219,8 @@ const ALL_PRODUCTS = [
     sequence: "",
     purity: 99.6,
     variants: [
-      { dose: "250mg", price: 40 },
-      { dose: "500mg", price: 60 },
+      { dose: "250mg", price: 39.99 },
+      { dose: "500mg", price: 59.99 },
     ],
     storage: "Store at -20°C. Protect from light and moisture.",
     image: "/products/nad.jpg",
@@ -241,7 +241,7 @@ const ALL_PRODUCTS = [
     purity: 99.0,
     variants: [
       { dose: "10mg", price: 37.99, coa: "/coa/mots-c-10mg.jpg" },
-      { dose: "40mg", price: 120 },
+      { dose: "40mg", price: 119.99 },
     ],
     storage: GENERIC_STORAGE,
     image: "/products/mots-c.png",
@@ -262,7 +262,7 @@ const ALL_PRODUCTS = [
     purity: 99.0,
     variants: [
       { dose: "5mg", price: 39.99 },
-      { dose: "10mg", price: 110, coa: "/coa/tb-500-10mg.jpg" },
+      { dose: "10mg", price: 109.99, coa: "/coa/tb-500-10mg.jpg" },
     ],
     storage: GENERIC_STORAGE,
     image: "/products/tb-500.jpg",
@@ -397,7 +397,7 @@ const ALL_PRODUCTS = [
     molecular_weight: "",
     sequence: "",
     purity: 99.2,
-    variants: [{ dose: "10mg", price: 55 }],
+    variants: [{ dose: "10mg", price: 54.99 }],
     storage: GENERIC_STORAGE,
     image: "/products/adamax.png",
     paired_products: ["Semax", "Selank"],
@@ -489,6 +489,10 @@ const COA_BY_SLUG = {
 // Live flat sale prices (see salePrices.js). regular_price keeps the normal
 // price for strikethroughs and for scripts/gen-prices.mjs.
 for (const p of ALL_PRODUCTS) for (const v of p.variants) {
+  // list_price = the table price before any dated change, for gen-prices.mjs.
+  v.list_price = v.price;
+  const sched = scheduledPrice(`${p.id}_${v.dose}`);
+  if (sched != null && v.price != null) v.price = sched;
   const sale = salePrice(`${p.id}_${v.dose}`);
   if (sale != null && v.price != null) { v.regular_price = v.price; v.price = sale; }
 }

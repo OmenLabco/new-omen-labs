@@ -1,6 +1,12 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { PRODUCTS } from '@/data/products';
+
+const fromPrice = (slug) => {
+  const p = PRODUCTS.find((x) => x.slug === slug);
+  return p?.price != null ? `from $${p.price.toFixed(2)}` : '';
+};
 
 /**
  * Interactive floating vial cluster for the hero.
@@ -13,7 +19,7 @@ const VIALS = [
     alt: 'BPC-157 10mg vial',
     to: '/product/bpc-157',
     label: 'BPC-157',
-    sub: 'from $40',
+    sub: fromPrice('bpc-157'),
     depth: 26,
     className: 'absolute left-[2%] bottom-[6%] w-[38%] z-10',
     rotate: -10,
@@ -24,7 +30,7 @@ const VIALS = [
     alt: 'GLP-3 RT 10mg vial',
     to: '/product/glp-rt',
     label: 'GLP-3 RT',
-    sub: 'from $80',
+    sub: fromPrice('glp-rt'),
     depth: 44,
     className: 'absolute left-[28%] bottom-[10%] w-[46%] z-20',
     rotate: 3,
@@ -35,7 +41,7 @@ const VIALS = [
     alt: 'GHK-Cu 100mg vial',
     to: '/product/ghk-cu',
     label: 'GHK-Cu',
-    sub: 'from $35',
+    sub: fromPrice('ghk-cu'),
     depth: 32,
     className: 'absolute right-[2%] bottom-[4%] w-[36%] z-10',
     rotate: 12,
