@@ -103,7 +103,10 @@ export default function SiteSearch({ open, onClose }) {
             <div className="max-h-[60vh] overflow-y-auto p-2">
               {!q.trim() && <p className="px-3 pt-2 pb-1 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Popular</p>}
               {q.trim() && list.length === 0 && (
-                <p className="px-3 py-8 text-center text-sm text-muted-foreground">No matches for “{q}”. Try a compound name like BPC-157.</p>
+                <div className="px-3 py-8 text-center">
+                  <p className="text-sm text-muted-foreground">No matches for “{q}”. Try a compound name like BPC-157.</p>
+                  <button onClick={() => go({ to: '/catalog' })} className="mt-4 h-10 px-5 rounded-full bg-foreground text-background text-sm font-semibold hover:bg-primary transition-colors">See all products</button>
+                </div>
               )}
               {list.map((r, i) => (
                 <button

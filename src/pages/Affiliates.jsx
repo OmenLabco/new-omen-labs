@@ -160,7 +160,7 @@ function CustomerAuthForms({ onAuthed }) {
         ))}
       </div>
       <form onSubmit={submit} className="space-y-4 p-6 rounded-2xl border border-border bg-card">
-        {mode === 'signup' && <Field label="Full Name" required value={form.name || ''} onChange={set('name')} />}
+        {mode === 'signup' && <Field label="Full name" required value={form.name || ''} onChange={set('name')} />}
         {mode === 'signup' && (
           <div>
             <label className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Research Field</label>
@@ -619,7 +619,7 @@ export default function Affiliates() {
   };
 
   return (
-    <div className="min-h-screen py-20 px-4 sm:px-6 bg-[radial-gradient(ellipse_70%_40%_at_10%_0%,rgba(59,130,246,0.08),transparent),radial-gradient(ellipse_60%_40%_at_100%_60%,rgba(139,92,246,0.07),transparent)]">
+    <div className="min-h-screen py-20 px-5 sm:px-6 bg-[radial-gradient(ellipse_70%_40%_at_10%_0%,rgba(59,130,246,0.08),transparent),radial-gradient(ellipse_60%_40%_at_100%_60%,rgba(139,92,246,0.07),transparent)]">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         {content()}
       </motion.div>

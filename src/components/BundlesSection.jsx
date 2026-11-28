@@ -65,7 +65,7 @@ export default function BundlesSection({
       </div>
       <p className="text-xs sm:text-sm text-muted-foreground mb-4">{subtitle}</p>
 
-      <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible snap-x">
+      <div className="flex gap-3 overflow-x-auto pb-2 -mx-5 px-5 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible snap-x">
         {cards.map(({ bundle, info, soldOut }, i) => {
           const isAdded = added[bundle.id];
           return (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Minus, Plus, ShoppingBag, Gift, Truck, Check, Tag } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import OmenLogo from './OmenLogo';
 import ProductVialImage from './ProductVialImage';
 import { FREE_SHIP_THRESHOLD } from '@/lib/shipping';
@@ -83,6 +83,7 @@ export default function CartDock({ isOpen, onClose, items = [], onUpdateQuantity
                 <div className="text-center py-14 flex flex-col items-center gap-4">
                   <ShoppingBag className="h-10 w-10 text-muted-foreground/20" />
                   <p className="text-sm text-muted-foreground">Your cart is empty</p>
+                  <Link to="/catalog" onClick={onClose} className="h-11 px-6 rounded-full bg-foreground text-background text-sm font-semibold grid place-items-center hover:bg-primary transition-colors">Browse the catalog</Link>
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -96,12 +97,14 @@ export default function CartDock({ isOpen, onClose, items = [], onUpdateQuantity
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium truncate">{item.product_name}</p>
                           <p className="font-mono text-[11px] text-muted-foreground mt-0.5">${(bfActive ? (SKU[item.product_id]?.price ?? item.price) : item.price).toFixed(2)} each</p>
+                          {/* Remove lives under the name, away from the + button, so a
+                              quick "one more" tap can't delete the line by mistake. */}
+                          <button onClick={() => onRemove(item.id)} className="mt-1 text-[11px] font-medium text-muted-foreground underline-offset-2 hover:text-destructive hover:underline transition-colors">Remove</button>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <button onClick={() => onUpdateQuantity(item.id, Math.max(0, item.quantity - 1))} aria-label="Decrease" className="p-1.5 hover:bg-accent rounded-lg transition-colors"><Minus className="h-3 w-3" /></button>
+                        <div className="flex items-center rounded-full border border-border bg-card">
+                          <button onClick={() => onUpdateQuantity(item.id, Math.max(0, item.quantity - 1))} aria-label="Decrease" className="h-9 w-9 grid place-items-center hover:bg-accent rounded-full transition-colors"><Minus className="h-3.5 w-3.5" /></button>
                           <span className="font-mono text-sm w-6 text-center">{item.quantity}</span>
-                          <button onClick={() => onUpdateQuantity(item.id, item.quantity + 1)} aria-label="Increase" className="p-1.5 hover:bg-accent rounded-lg transition-colors"><Plus className="h-3 w-3" /></button>
-                          <button onClick={() => onRemove(item.id)} aria-label="Remove" className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"><X className="h-3 w-3" /></button>
+                          <button onClick={() => onUpdateQuantity(item.id, item.quantity + 1)} aria-label="Increase" className="h-9 w-9 grid place-items-center hover:bg-accent rounded-full transition-colors"><Plus className="h-3.5 w-3.5" /></button>
                         </div>
                       </div>
                     );

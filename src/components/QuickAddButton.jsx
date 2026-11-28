@@ -1,6 +1,26 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { Check, ShoppingBag } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+
+function SwapIcon({ done }) {
+  return (
+    <span className="relative grid h-4 w-4 place-items-center">
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span
+          key={done ? 'done' : 'bag'}
+          initial={{ opacity: 0, scale: 0.5, filter: 'blur(4px)' }}
+          animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+          exit={{ opacity: 0, scale: 0.5, filter: 'blur(4px)' }}
+          transition={{ duration: 0.18 }}
+          className="grid place-items-center"
+        >
+          {done ? <Check className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
 import { cart } from '@/lib/cart';
 
 // "Add to cart" for product cards. The card itself is a stretched link to the
@@ -53,7 +73,7 @@ export default function QuickAddButton({ product, stock = {}, soldOut = false, a
         aria-label={`Add ${product.name} ${v.dose} to cart`}
         className={`relative z-[2] grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors active:scale-95 ${added ? 'bg-emerald-600 text-white' : 'bg-foreground text-background hover:bg-primary'}`}
       >
-        {added ? <Check className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
+        <SwapIcon done={added} />
       </button>
     );
   }
@@ -65,7 +85,7 @@ export default function QuickAddButton({ product, stock = {}, soldOut = false, a
       aria-label={`Add ${product.name} ${v.dose} to cart`}
       className={`relative z-[2] flex w-full items-center justify-center gap-1.5 rounded-full font-bold ${pad} transition-colors active:scale-[0.98] ${added ? 'bg-emerald-600 text-white' : 'bg-foreground text-background hover:bg-primary'}`}
     >
-      {added ? <Check className="h-4 w-4" /> : <ShoppingBag className="h-4 w-4" />}
+      <SwapIcon done={added} />
       {added ? 'Added' : <>Add to cart{product.has_multiple && size !== 'xs' && <span className="hidden sm:inline font-medium opacity-70">· {v.dose}</span>}</>}
     </button>
   );

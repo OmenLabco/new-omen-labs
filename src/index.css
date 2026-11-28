@@ -24,8 +24,8 @@
     --destructive-foreground: 0 0% 100%;
     --border: 240 6% 90%;
     --input: 240 6% 92%;
-    --ring: 222 100% 60%;
-    --chart-1: 222 100% 60%;
+    --ring: 221 100% 58%;
+    --chart-1: 221 100% 58%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
@@ -35,12 +35,12 @@
     --font-mono: 'IBM Plex Mono', monospace;
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 222 100% 60%;
+    --sidebar-primary: 221 100% 58%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 220 27% 96%;
     --sidebar-accent-foreground: 222 47% 11%;
     --sidebar-border: 220 18% 90%;
-    --sidebar-ring: 222 100% 60%;
+    --sidebar-ring: 221 100% 58%;
   }
 }
 
@@ -151,7 +151,7 @@
 @media(max-width:640px){.stroke-text{-webkit-text-stroke:1.5px hsl(var(--foreground))}}
 .render{filter:none}
 .card-lift{transition:transform .35s cubic-bezier(.2,.7,.3,1),box-shadow .35s,border-color .3s}
-.card-lift:hover{transform:translateY(-6px);box-shadow:0 26px 54px -26px rgba(0,0,0,.35)}
+.card-lift:hover{transform:translateY(-6px);box-shadow:0 1px 2px rgba(15,23,60,.06),0 6px 14px -6px rgba(15,23,60,.12),0 26px 50px -24px rgba(30,50,140,.28)}
 @keyframes node{0%,100%{box-shadow:0 0 0 0 rgba(43,107,255,.45)}50%{box-shadow:0 0 0 3px rgba(43,107,255,0)}}
 
 /* live-visitor globe marker pulse */
@@ -182,3 +182,6 @@
   .card-lift, table, img { break-inside: avoid; }
   main { padding-top: 0 !important; }
 }
+
+/* Prices, totals and counts line up digit-for-digit (tabular figures). */
+body { font-variant-numeric: tabular-nums; }

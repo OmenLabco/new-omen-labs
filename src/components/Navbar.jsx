@@ -83,17 +83,21 @@ export default function Navbar({ cartCount = 0, onCartOpen, promo = false }) {
         </div>
 
         {/* Right */}
-        <div className="flex items-center gap-2">
-          <button onClick={() => setSearchOpen(true)} aria-label="Search" className="p-2.5 rounded-lg hover:bg-secondary transition-colors">
+        <div className="flex items-center gap-0.5 sm:gap-1">
+          <button onClick={() => setSearchOpen(true)} aria-label="Search" className="h-11 w-11 grid place-items-center rounded-lg hover:bg-secondary transition-colors">
             <Search className="h-[18px] w-[18px]" />
           </button>
-          <Link to="/account" aria-label="Account" className="p-2.5 rounded-lg hover:bg-secondary transition-colors">
+          <Link to="/account" aria-label="Account" className="h-11 w-11 grid place-items-center rounded-lg hover:bg-secondary transition-colors">
             <User className="h-[18px] w-[18px]" />
           </Link>
-          <button onClick={onCartOpen} aria-label="Cart" className="relative p-2.5 rounded-lg hover:bg-secondary transition-colors">
+          <button onClick={onCartOpen} aria-label="Cart" className="relative h-11 w-11 grid place-items-center rounded-lg hover:bg-secondary transition-colors">
             <ShoppingBag className="h-[18px] w-[18px]" />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 h-4 w-4 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center">{cartCount}</span>
+              <motion.span
+                key={cartCount}
+                initial={{ scale: 1.7 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }}
+                className="absolute top-0.5 right-0.5 h-4 w-4 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center"
+              >{cartCount}</motion.span>
             )}
           </button>
           {/* Peptide hamburger */}
@@ -131,15 +135,15 @@ export default function Navbar({ cartCount = 0, onCartOpen, promo = false }) {
               </p>
 
               <Link to="/account" className="flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-semibold text-white border border-primary/40 bg-primary/[0.14] hover:bg-primary transition-colors">
-                {loggedIn ? 'My Account & Rewards' : 'Sign In / Create Account'} <span className="font-mono text-[12px] text-primary">→</span>
+                {loggedIn ? 'My account & rewards' : 'Sign in / create account'} <span className="font-mono text-[12px] text-primary">→</span>
               </Link>
 
               <Link to="/order-status" className="flex items-center justify-between mt-1 px-3.5 py-3 rounded-xl text-[14px] font-semibold text-white border border-primary/40 bg-primary/[0.14] hover:bg-primary transition-colors">
-                Track Order <span className="font-mono text-[12px] text-primary">◷</span>
+                Track order <span className="font-mono text-[12px] text-primary">◷</span>
               </Link>
 
               <Link to="/affiliates" className="flex items-center justify-between mt-1 px-3.5 py-3 rounded-xl text-[14px] font-extrabold bg-white text-[#0a0a0b] hover:bg-white/90 transition-colors">
-                {isAffiliate ? 'Affiliate Dashboard' : 'Become an Affiliate — Earn 15%'}
+                {isAffiliate ? 'Affiliate Dashboard' : 'Become an affiliate — earn 15%'}
                 <span className="font-mono text-[12px] text-[#0a0a0b]">✦</span>
               </Link>
 

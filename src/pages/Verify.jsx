@@ -28,7 +28,7 @@ export default function Verify() {
   }, [q]);
 
   return (
-    <div className="min-h-screen py-20 pt-24 sm:pt-28 px-4 sm:px-6">
+    <div className="min-h-screen py-20 pt-24 sm:pt-28 px-5 sm:px-6">
       <div className="max-w-5xl mx-auto">
         {/* Hero */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center max-w-2xl mx-auto mb-12">

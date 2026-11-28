@@ -93,7 +93,7 @@ export default function ProductDetail() {
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
         <p className="text-muted-foreground">Compound not found.</p>
         <Button asChild variant="outline">
-          <Link to="/catalog">Return to Catalog</Link>
+          <Link to="/catalog">Return to catalog</Link>
         </Button>
       </div>
     );
@@ -101,7 +101,7 @@ export default function ProductDetail() {
 
   return (
     <div className="min-h-screen pt-24 pb-28 md:py-20 lg:pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6">
         {/* Back */}
         <Link to="/catalog" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-5 lg:mb-8">
           <ArrowLeft className="h-4 w-4" />
@@ -360,7 +360,7 @@ export default function ProductDetail() {
             {product.coming_soon ? 'Coming Soon' : awaitingCoa ? 'Unavailable' : soldOut ? 'Sold Out' : added ? (
               <><Check className="mr-2 h-4 w-4" /> Added</>
             ) : (
-              'Add to Cart'
+              'Add to cart'
             )}
           </Button>
         </div>

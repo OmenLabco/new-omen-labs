@@ -121,7 +121,7 @@ function AuthForms({ onAuthed }) {
       </div>
 
       <form onSubmit={submit} className="space-y-4 p-6 rounded-2xl border border-border bg-card">
-        {mode === 'signup' && <Field label="Full Name" required value={form.name || ''} onChange={set('name')} />}
+        {mode === 'signup' && <Field label="Full name" required value={form.name || ''} onChange={set('name')} />}
         {mode === 'signup' && (
           <label className="block">
             <span className="text-sm font-medium text-foreground">Research Field <span className="text-destructive">*</span></span>

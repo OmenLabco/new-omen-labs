@@ -22,7 +22,7 @@ export default function FeaturedProducts() {
 
   return (
     <section className="py-24 md:py-36 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6">
         {/* Section header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -49,7 +49,7 @@ export default function FeaturedProducts() {
             to="/catalog"
             className="group inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors border border-border hover:border-black/20 px-5 py-2.5 rounded-xl hover:bg-black/[0.04]"
           >
-            View All Compounds
+            View all compounds
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </motion.div>
@@ -133,7 +133,7 @@ export default function FeaturedProducts() {
             <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-4">
               Trending in the lab
             </p>
-            <div className="flex gap-3 overflow-x-auto snap-x pt-3 pb-4 -mx-4 px-4 sm:mx-0 sm:px-2 sm:-mx-2 scrollbar-none">
+            <div className="flex gap-3 overflow-x-auto snap-x pt-3 pb-4 -mx-5 px-5 sm:mx-0 sm:px-2 sm:-mx-2 scrollbar-none">
               {rest.map((product) => (
                 <div
                   key={product.id}

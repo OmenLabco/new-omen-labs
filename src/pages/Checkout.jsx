@@ -42,7 +42,7 @@ const SHIP_META = { ground: Truck, first: Zap, pickup: Store };
 // Compact 6-column grid. m = columns on phones, span = columns on sm+ screens.
 // Country is US-only and defaults in form state, so it isn't asked.
 const SHIPPING_FIELDS = [
-  { name: 'name', label: 'Full Name', required: true, m: 6, span: 3 },
+  { name: 'name', label: 'Full name', required: true, m: 6, span: 3 },
   { name: 'email', label: 'Email', required: true, m: 6, span: 3, type: 'email' },
   { name: 'company', label: 'Research or Institution Use', placeholder: 'Select one', required: true, m: 6, span: 3, options: ['Research use', 'Institution use'] },
   { name: 'phone', label: 'Phone (optional)', m: 6, span: 3, type: 'tel' },
@@ -54,7 +54,7 @@ const SHIPPING_FIELDS = [
 ];
 
 const BILLING_FIELDS = [
-  { name: 'name', label: 'Full Name', required: true, m: 6, span: 6 },
+  { name: 'name', label: 'Full name', required: true, m: 6, span: 6 },
   { name: 'address', label: 'Address', required: true, m: 4, span: 4 },
   { name: 'address2', label: 'Apt / Suite', m: 2, span: 2 },
   { name: 'city', label: 'City', required: true, m: 6, span: 2 },
@@ -483,7 +483,7 @@ export default function Checkout() {
         <Package className="h-12 w-12 text-muted-foreground/20" />
         <p className="text-muted-foreground">Your cart is empty.</p>
         <Button asChild variant="outline">
-          <Link to="/catalog">Browse Catalog</Link>
+          <Link to="/catalog">Browse catalog</Link>
         </Button>
       </div>
     );

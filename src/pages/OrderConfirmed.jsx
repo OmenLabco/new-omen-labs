@@ -133,7 +133,7 @@ export default function OrderConfirmed() {
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-7">
           <Button asChild variant="outline"><Link to="/account">View My Orders</Link></Button>
-          <Button asChild><Link to="/catalog">Continue Shopping</Link></Button>
+          <Button asChild><Link to="/catalog">Continue shopping</Link></Button>
         </div>
       </Wrap>
     );
@@ -189,7 +189,7 @@ export default function OrderConfirmed() {
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-7">
           <Button asChild variant="outline"><Link to="/account">View My Orders</Link></Button>
-          <Button asChild><Link to="/catalog">Continue Shopping</Link></Button>
+          <Button asChild><Link to="/catalog">Continue shopping</Link></Button>
         </div>
       </Wrap>
     );
@@ -235,7 +235,7 @@ export default function OrderConfirmed() {
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-7">
           <Button asChild variant="outline"><Link to="/account">View My Orders</Link></Button>
-          <Button asChild><Link to="/catalog">Continue Shopping</Link></Button>
+          <Button asChild><Link to="/catalog">Continue shopping</Link></Button>
         </div>
       </Wrap>
     );
@@ -286,7 +286,7 @@ export default function OrderConfirmed() {
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-7">
           <Button asChild variant="outline"><Link to="/account">View My Orders</Link></Button>
-          <Button asChild><Link to="/catalog">Continue Shopping</Link></Button>
+          <Button asChild><Link to="/catalog">Continue shopping</Link></Button>
         </div>
       </Wrap>
     );
@@ -311,7 +311,7 @@ export default function OrderConfirmed() {
         {paymentHelp}
         <div className="flex flex-col sm:flex-row gap-3 justify-center mt-7">
           <Button asChild><Link to="/checkout">Return to Checkout</Link></Button>
-          <Button asChild variant="outline"><Link to="/catalog">Continue Shopping</Link></Button>
+          <Button asChild variant="outline"><Link to="/catalog">Continue shopping</Link></Button>
         </div>
       </Wrap>
     );
@@ -341,8 +341,8 @@ export default function OrderConfirmed() {
         </ul>
       </div>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        <Button asChild variant="outline"><Link to="/order-status">Track Order</Link></Button>
-        <Button asChild><Link to="/catalog">Continue Shopping</Link></Button>
+        <Button asChild variant="outline"><Link to="/order-status">Track order</Link></Button>
+        <Button asChild><Link to="/catalog">Continue shopping</Link></Button>
       </div>
     </Wrap>
   );

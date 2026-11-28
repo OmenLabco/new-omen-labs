@@ -52,7 +52,7 @@ export default function CtaBanner() {
                   to="/catalog"
                   className="group inline-flex items-center justify-center gap-2 h-12 px-7 rounded-xl bg-white text-black text-sm font-semibold tracking-wide hover:bg-white/90 transition-all duration-200"
                 >
-                  Explore Catalog
+                  Explore catalog
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
                 <Link

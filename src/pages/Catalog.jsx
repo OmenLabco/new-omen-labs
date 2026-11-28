@@ -64,7 +64,7 @@ export default function Catalog() {
       <div className="absolute inset-0 hex-grid opacity-50 pointer-events-none" />
       <PercentField variant="subtle" />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-20 pt-24 sm:pt-28">
+      <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 py-20 pt-24 sm:pt-28">
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-6 sm:mb-10">
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.04em]">All Products</h1>
@@ -134,7 +134,13 @@ export default function Catalog() {
         {products.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-28 gap-4">
             <OmenLogo size={48} className="text-muted-foreground/20" />
-            <p className="text-muted-foreground">No compounds found.</p>
+            <p className="text-muted-foreground">No compounds match that.</p>
+            <button
+              onClick={() => { setQuery(''); setCategory(null); setInStockOnly(false); }}
+              className="h-11 px-6 rounded-full bg-foreground text-background text-sm font-semibold hover:bg-primary transition-colors"
+            >
+              Clear search and filters
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
