@@ -1,26 +1,8 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Flame, TrendingUp, FlaskConical, Crown } from 'lucide-react';
+import { ArrowRight, TrendingUp } from 'lucide-react';
 import ProductVialImage from './ProductVialImage';
 import { getFeaturedProducts } from '@/data/products';
-
-const MEDAL = {
-  1: {
-    badgeStyle: { background: 'linear-gradient(135deg,#fff0b0 0%,#f5b400 45%,#b8860b 100%)', color: '#3a2a00', boxShadow: '0 4px 14px rgba(245,180,0,.5)' },
-    base: 'bg-amber-400/15 text-amber-600 border-amber-400/35', baseH: 'h-16',
-    ring: 'border-amber-400/50 shadow-[0_30px_60px_-24px_rgba(245,180,40,.6)]',
-  },
-  2: {
-    badgeStyle: { background: 'linear-gradient(135deg,#ffffff 0%,#d7dbe2 45%,#9aa1ac 100%)', color: '#2a2d33', boxShadow: '0 4px 14px rgba(160,170,190,.55)' },
-    base: 'bg-zinc-400/15 text-zinc-500 border-zinc-400/40', baseH: 'h-11',
-    ring: 'border-zinc-300/55 shadow-[0_26px_54px_-28px_rgba(165,176,195,.7)]',
-  },
-  3: {
-    badgeStyle: { background: 'linear-gradient(135deg,#f4c89a 0%,#c8803c 48%,#7c4a22 100%)', color: '#fff', boxShadow: '0 4px 14px rgba(165,105,55,.5)' },
-    base: 'bg-amber-700/12 text-amber-700 border-amber-700/35', baseH: 'h-8',
-    ring: 'border-amber-700/45 shadow-[0_26px_54px_-28px_rgba(170,110,60,.6)]',
-  },
-};
 
 const products = getFeaturedProducts();
 const top3 = products.slice(0, 3);
@@ -63,75 +45,69 @@ export default function FeaturedProducts() {
           </Link>
         </motion.div>
 
-        {/* ===== Top 3 — PODIUM (desktop) ===== */}
-        <div className="hidden md:grid grid-cols-3 gap-5 items-end">
-          {[{ p: top3[1], r: 2 }, { p: top3[0], r: 1 }, { p: top3[2], r: 3 }].filter((x) => x.p).map(({ p, r }) => {
-            const m = MEDAL[r];
-            return (
-              <motion.div
-                key={p.id}
-                initial={{ opacity: 0, y: 34 }}
-                whileInView={{ opacity: 1, y: r === 1 ? -24 : 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.55, delay: r * 0.08 }}
-              >
-                <Link to={`/product/${p.slug}`} className={`card-lift group relative block rounded-3xl border bg-card overflow-hidden ${m.ring}`}>
-                  <div className="relative aspect-square overflow-hidden">
-                    <ProductVialImage image={p.image} name={p.name} className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover' }} />
-                    <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#05070d] via-[#05070d]/70 to-transparent pointer-events-none" />
-                    {/* Medal */}
-                    <div className="absolute top-3 left-3 flex items-center gap-2">
-                      <span style={m.badgeStyle} className="h-9 w-9 inline-flex items-center justify-center rounded-full font-black text-sm">{r}</span>
-                      {r === 1 && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-widest px-2 py-1 rounded-full border border-amber-400/40 bg-black/55 text-amber-400 backdrop-blur-sm">
-                          <Crown className="h-3 w-3" /> #1 Best Seller
-                        </span>
-                      )}
-                    </div>
-                    <div className="absolute inset-x-0 bottom-0 p-5">
-                      <h3 className={`font-bold tracking-tight text-white group-hover:text-primary transition-colors ${r === 1 ? 'text-2xl' : 'text-xl'}`}>{p.name}</h3>
-                      <span className="mt-1 block text-lg font-bold text-white">
-                        {p.has_multiple && <span className="text-[11px] font-normal text-white/60">from </span>}${p.price?.toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-                {/* Podium base */}
-                <div className={`mt-3 rounded-xl border flex items-center justify-center font-black ${m.base} ${m.baseH}`}>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.25em] opacity-70 mr-2">Rank</span>
-                  <span className="text-2xl leading-none">{r}</span>
+        {/* ===== Top 3 — equal cards, same family as the catalog grid ===== */}
+        <div className="hidden md:grid grid-cols-3 gap-5">
+          {top3.map((p, i) => (
+            <motion.div
+              key={p.id}
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: i * 0.08 }}
+            >
+              <Link to={`/product/${p.slug}`} className="card-lift group flex h-full flex-col rounded-3xl bg-secondary/40 overflow-hidden">
+                <div className="relative aspect-[4/3.4] overflow-hidden rounded-3xl">
+                  <ProductVialImage image={p.image} name={p.name} className="absolute inset-0 h-full w-full group-hover:scale-[1.04] transition-transform duration-700" style={{ objectFit: 'cover' }} />
+                  <span className="absolute top-4 left-4 font-mono text-[11px] tracking-[0.2em] px-2.5 py-1 rounded-full bg-white/85 backdrop-blur text-foreground">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  {i === 0 && (
+                    <span className="absolute top-4 right-4 font-mono text-[10px] uppercase tracking-[0.18em] px-2.5 py-1 rounded-full bg-foreground text-background">
+                      Best seller
+                    </span>
+                  )}
                 </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {/* ===== Top 3 — ranked list (mobile) ===== */}
-        <div className="md:hidden flex flex-col gap-2.5">
-          {top3.map((p, i) => {
-            const r = i + 1;
-            const m = MEDAL[r];
-            return (
-              <motion.div key={p.id} initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}>
-                <Link to={`/product/${p.slug}`} className={`card-lift group flex items-center gap-3 rounded-2xl border bg-card p-2.5 active:scale-[0.99] ${m.ring}`}>
-                  <span style={m.badgeStyle} className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-full font-black text-sm">{r}</span>
-                  <div className="relative h-16 w-16 shrink-0 rounded-xl overflow-hidden bg-secondary">
-                    <ProductVialImage image={p.image} name={p.name} className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover' }} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <p className="font-bold text-[15px] truncate group-hover:text-primary transition-colors">{p.name}</p>
-                      {r === 1 && <Crown className="h-3.5 w-3.5 text-amber-500 shrink-0" />}
+                <div className="p-5 flex flex-col flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-xl font-bold tracking-tight group-hover:text-primary transition-colors">{p.name}</h3>
+                      <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground truncate">{p.category}</p>
                     </div>
-                    <p className="text-[13px] font-bold mt-0.5">
-                      {p.has_multiple && <span className="text-[10px] font-normal text-muted-foreground">from </span>}${p.price?.toFixed(2)}
+                    <p className="text-right shrink-0">
+                      {p.has_multiple && <span className="block text-[10px] text-muted-foreground leading-none">From</span>}
+                      <span className="text-xl font-extrabold">${p.price?.toFixed(2)}</span>
                     </p>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mr-1 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
-                </Link>
-              </motion.div>
-            );
-          })}
+                  <span className="mt-4 block w-full text-center rounded-full font-bold text-sm py-3 bg-foreground text-background group-hover:bg-primary transition-colors">
+                    View
+                  </span>
+                </div>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* ===== Top 3 — list (mobile) ===== */}
+        <div className="md:hidden flex flex-col gap-2.5">
+          {top3.map((p, i) => (
+            <motion.div key={p.id} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }}>
+              <Link to={`/product/${p.slug}`} className="card-lift group flex items-center gap-3 rounded-2xl bg-secondary/40 p-2.5 active:scale-[0.99]">
+                <div className="relative h-16 w-16 shrink-0 rounded-xl overflow-hidden bg-secondary">
+                  <ProductVialImage image={p.image} name={p.name} className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover' }} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground">
+                    {String(i + 1).padStart(2, '0')}{i === 0 && <span className="ml-2 uppercase text-foreground">· Best seller</span>}
+                  </p>
+                  <p className="font-bold text-[15px] truncate group-hover:text-primary transition-colors">{p.name}</p>
+                  <p className="text-[13px] font-bold">
+                    {p.has_multiple && <span className="text-[10px] font-normal text-muted-foreground">from </span>}${p.price?.toFixed(2)}
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mr-1 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+              </Link>
+            </motion.div>
+          ))}
         </div>
 
         {/* The rest — compact swipe strip */}
