@@ -175,12 +175,17 @@ export default function ProductBuyPanel({ product, variants, variantIdx, onVaria
       </div>
 
       {/* Spec tiles */}
+      {/* Lab supplies (bac water) don't carry a COA, so they get their own facts. */}
       <div className="grid grid-cols-3 rounded-2xl border border-border bg-card divide-x divide-border overflow-hidden mb-4">
-        {[
+        {(peptide ? [
           ['Purity', product.purity ? `≥${product.purity}% HPLC` : '—'],
-          ['Form', peptide ? 'Lyophilized' : 'Liquid'],
+          ['Form', 'Lyophilized'],
           ['COA', variant.coa ? 'On file' : 'Pending'],
-        ].map(([k, v]) => (
+        ] : [
+          ['Size', variant.dose || '—'],
+          ['Form', 'Liquid'],
+          ['Contains', '0.9% benzyl alcohol'],
+        ]).map(([k, v]) => (
           <div key={k} className="p-3.5">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{k}</p>
             <p className="mt-1 text-[15px] font-semibold">{v}</p>
@@ -191,7 +196,7 @@ export default function ProductBuyPanel({ product, variants, variantIdx, onVaria
       {/* Checks + stock */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] text-muted-foreground mb-3">
         {/* Only claim testing where a COA actually exists. */}
-        {[...(variant.coa ? ['Third-party tested', 'COA on file'] : ['COA in progress']), 'Free shipping over $150', 'Ships with UPS tracking'].map((t) => (
+        {[...(!peptide ? [] : variant.coa ? ['Third-party tested', 'COA on file'] : ['COA in progress']), 'Free shipping over $150', 'Ships with UPS tracking'].map((t) => (
           <span key={t} className="inline-flex items-center gap-2"><Check className="h-3.5 w-3.5 text-foreground" /> {t}</span>
         ))}
       </div>

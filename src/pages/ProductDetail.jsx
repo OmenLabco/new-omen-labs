@@ -180,7 +180,7 @@ export default function ProductDetail() {
                 </div>
               )}
 
-              {variant.coa ? (
+              {product.category === 'Lab Supplies' ? null : variant.coa ? (
                 <a href={variant.coa} target="_blank" rel="noopener noreferrer"
                   className="mt-4 flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-primary/30 bg-primary/[0.08] hover:bg-primary/[0.14] transition-colors">
                   <FileCheck className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -255,7 +255,8 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {/* COA */}
+            {/* COA (peptides only; lab supplies like bac water don't carry one) */}
+            {product.category !== 'Lab Supplies' && (
             <div className="mt-10 p-5 rounded-2xl border border-primary/20 bg-primary/[0.02]">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -279,6 +280,7 @@ export default function ProductDetail() {
                 )}
               </div>
             </div>
+            )}
 
             {/* Paired Products */}
             {pairedProducts.length > 0 && (
