@@ -17,7 +17,7 @@
 // check costs one D1 read per minute, not per request. IPs listed in the
 // HONEYPOT_ALLOW_IPS var (comma-separated) are never banned, e.g. the owner's
 // own address while running the security audit.
-import { clientIp } from './security.js';
+import { clientIp, verifyAdminSession } from './security.js';
 import { sendEmail, esc } from './email.js';
 
 const OWNER_ALERT_EMAIL = 'JacobBurlachenko@gmail.com';
@@ -140,7 +140,31 @@ export async function recordFormBot(request, env, form) {
   await logEvent(request, env, 'form_honeypot', form);
 }
 
-// ---- Admin (owner only; auth checked by the caller) ----
+// ---- Admin (owner only) ----
+const jsonRes = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const bearer = (request) => (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+function ownerOnly(role) {
+  if (!role) return jsonRes({ error: 'Unauthorized' }, 401);
+  if (role !== 'admin') return jsonRes({ error: 'Only the owner account can see security events.' }, 403);
+  return null;
+}
+// GET /api/admin/security
+export async function adminSecurity(request, env) {
+  const denied = ownerOnly(await verifyAdminSession(env, bearer(request)));
+  if (denied) return denied;
+  if (!env.DB) return jsonRes({ events: [], bans: [], week: {} });
+  return jsonRes(await securityOverview(env));
+}
+// POST /api/admin/security/unban {ip}
+export async function adminUnban(request, env) {
+  const denied = ownerOnly(await verifyAdminSession(env, bearer(request)));
+  if (denied) return denied;
+  const b = await request.json().catch(() => ({}));
+  if (!b.ip) return jsonRes({ error: 'Which IP should be unbanned?' }, 400);
+  await unbanIp(env, b.ip);
+  return jsonRes({ ok: true });
+}
+
 export async function securityOverview(env) {
   await ensureSchema(env);
   const now = Date.now();

@@ -5,8 +5,7 @@ import { verifyOrder } from './token.js';
 import { loginAffiliate, affiliateStats, validateCode, requestPayout } from './affiliate.js';
 import { signupCustomer, loginCustomer, customerMe, enrollAffiliate, verifyCustomer, resendVerification } from './customer.js';
 import { withSecurity, rateLimit, tooMany, clientIp } from './security.js';
-import { honeypotGate, filledHoneypot, recordFormBot, securityOverview, unbanIp } from './honeypot.js';
-import { verifyAdminSession } from './security.js';
+import { honeypotGate, filledHoneypot, recordFormBot, adminSecurity, adminUnban } from './honeypot.js';
 import { handleZelleNotify } from './zelle.js';
 import { listStock, updateStock, publicStock, restockNotifySignup, runLowStockDigest } from './stock.js';
 import { listPromos, upsertPromo, deletePromo } from './promos.js';
@@ -404,18 +403,13 @@ async function route(request, env, url, pathname, method) {
       if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
       return adminResend2fa(request, env);
     }
-    if (pathname === '/api/admin/security' || pathname === '/api/admin/security/unban') {
-      const role = await verifyAdminSession(env, (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''));
-      const j = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-      if (!role) return j({ error: 'Unauthorized' }, 401);
-      if (role !== 'admin') return j({ error: 'Only the owner account can see security events.' }, 403);
-      if (!env.DB) return j({ events: [], bans: [], week: {} });
-      if (pathname === '/api/admin/security') return method === 'GET' ? j(await securityOverview(env)) : new Response('Method Not Allowed', { status: 405 });
+    if (pathname === '/api/admin/security') {
+      if (method !== 'GET') return new Response('Method Not Allowed', { status: 405 });
+      return adminSecurity(request, env);
+    }
+    if (pathname === '/api/admin/security/unban') {
       if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
-      const b = await request.json().catch(() => ({}));
-      if (!b.ip) return j({ error: 'Which IP should be unbanned?' }, 400);
-      await unbanIp(env, b.ip);
-      return j({ ok: true });
+      return adminUnban(request, env);
     }
     if (pathname === '/api/admin/affiliates/partner') {
       if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
