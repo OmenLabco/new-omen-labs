@@ -117,6 +117,22 @@ export function renderStatusUpdate(order, status) {
 }
 
 // Admin dashboard sign-in 2FA code.
+// Owner alert: repeated wrong admin passwords. Escaped like every other field.
+export function renderFailedLoginAlert({ count, minutes, recent = [] }) {
+  const rows = recent.map((r) => `<tr>
+    <td style="padding:10px 16px;border-bottom:1px solid ${ROW_BORDER};font-size:13px;color:#e5e8ef;font-family:${MONO}">${esc(r.ip)}</td>
+    <td style="padding:10px 16px;border-bottom:1px solid ${ROW_BORDER};font-size:13px;color:${MUTED}">${esc(r.country || '?')}</td>
+    <td style="padding:10px 16px;border-bottom:1px solid ${ROW_BORDER};font-size:13px;color:${MUTED};text-align:right">${esc(new Date(r.at).toISOString().replace('T', ' ').slice(0, 16))} UTC</td>
+  </tr>`).join('');
+  return layout(`
+    ${heading('Failed admin sign-ins')}
+    ${divider()}
+    ${para(`<strong style="color:${WHITE}">${Number(count)}</strong> wrong-password attempts on the admin login in the last ${Number(minutes)} minutes. The rate limiter is already blocking repeats from the same address.`)}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 6px;background:${PANEL};border:1px solid ${BORDER};border-radius:12px;border-collapse:separate;overflow:hidden">${rows}</table>
+    ${para("If this wasn't you, nothing is needed unless it keeps happening. Repeated bursts from many addresses mean someone is guessing; consider changing the admin password (that signs everyone out).")}
+  `);
+}
+
 export function renderAdminLoginCode({ code }) {
   return layout(`
     ${heading('Admin sign-in code')}

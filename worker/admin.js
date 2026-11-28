@@ -4,9 +4,9 @@
 //   DB             - D1 database binding
 //   ADMIN_PASSWORD - secret password for admin access
 
-import { renderImageEmail, renderImageOnlyEmail, orderSubject, sendEmail, renderPayoutReceipt, renderAdminLoginCode } from './email.js';
+import { renderImageEmail, renderImageOnlyEmail, orderSubject, sendEmail, renderPayoutReceipt, renderAdminLoginCode, renderFailedLoginAlert } from './email.js';
 import { signOrder } from './token.js';
-import { safeEqual, issueAdminSession, verifyAdminSession, zelleSecret } from './security.js';
+import { safeEqual, issueAdminSession, verifyAdminSession, zelleSecret, clientIp } from './security.js';
 import { cryptoWatchDebug } from './cryptoWatch.js';
 import { COST_SHEET, COST_BY_PRODUCT_ID, COST_BY_NAME } from './costs.js';
 import { ensureAffiliateSchema, PAYOUT_METHODS } from './affiliate.js';
@@ -483,9 +483,34 @@ async function send2fa(env, code) {
   try { await sendEmail(env, { to: adminEmail(env), subject: `Omen Labs admin sign-in code: ${code}`, html: renderAdminLoginCode({ code }) }); } catch {}
 }
 
+// Every wrong admin password is recorded; the owner is emailed when failures
+// pile up (5 and 25 in an hour), once per threshold, so a guessing run is
+// noticed without an email per attempt. Old rows are pruned as we go.
+const FAIL_WINDOW = 60 * 60 * 1000;
+async function recordFailedAdminLogin(request, env) {
+  if (!env.DB) return;
+  try {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS security_events (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, ip TEXT, country TEXT, at INTEGER)').run();
+    const now = Date.now();
+    await env.DB.prepare('INSERT INTO security_events (kind, ip, country, at) VALUES (?,?,?,?)')
+      .bind('admin_login_failed', clientIp(request), request.cf?.country || null, now).run();
+    await env.DB.prepare('DELETE FROM security_events WHERE at < ?').bind(now - 30 * 24 * 60 * 60 * 1000).run();
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM security_events WHERE kind = 'admin_login_failed' AND at > ?").bind(now - FAIL_WINDOW).first();
+    const n = Number(row?.n || 0);
+    if (n === 5 || n === 25) {
+      const { results } = await env.DB.prepare("SELECT ip, country, at FROM security_events WHERE kind = 'admin_login_failed' AND at > ? ORDER BY at DESC LIMIT 10").bind(now - FAIL_WINDOW).all();
+      await sendEmail(env, {
+        to: OWNER_REVIEW_EMAIL,
+        subject: `Security: ${n} failed admin sign-ins in the last hour`,
+        html: renderFailedLoginAlert({ count: n, minutes: 60, recent: results || [] }),
+      });
+    }
+  } catch {}
+}
+
 export async function adminLogin(request, env) {
   const role = await loginRole(request, env);
-  if (!role) return json({ error: 'Unauthorized' }, 401);
+  if (!role) { await recordFailedAdminLogin(request, env); return json({ error: 'Unauthorized' }, 401); }
   let remember = false;
   try { remember = !!(await request.json()).remember; } catch {}
 
