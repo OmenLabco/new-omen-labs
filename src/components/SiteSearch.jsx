@@ -121,7 +121,7 @@ export default function SiteSearch({ open, onClose }) {
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-[15px] truncate">{r.p.name}</p>
                         <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground truncate">
-                          {(r.p.variants || []).map((v) => v.dose).join(' · ')}
+                          {(r.p.variants || []).map((v) => v.dose).join(', ')}
                         </p>
                       </div>
                       {r.p.price != null && <span className="text-sm font-bold shrink-0">{r.p.has_multiple ? 'from ' : ''}${r.p.price.toFixed(2)}</span>}

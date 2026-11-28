@@ -35,7 +35,7 @@ export default function AgeGate() {
         </div>
 
         <p className="font-mono text-[12px] uppercase tracking-[0.4em] text-muted-foreground mb-6">
-          Omen Labs · Restricted Access
+          Omen Labs
         </p>
 
         <h1 className="text-4xl font-bold tracking-tight mb-5">Before you continue</h1>
@@ -47,7 +47,7 @@ export default function AgeGate() {
 
         <div className="mb-8 rounded-lg border border-border bg-secondary/40 px-4 py-2.5">
           <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            Research use only · Not for human or animal consumption
+            Research use only. Not for human or animal consumption.
           </p>
         </div>
 

@@ -33,17 +33,6 @@ export default function HeroSection() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             {/* Left */}
             <div>
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/30 bg-primary/[0.07] mb-8"
-              >
-                <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
-                  Research-Grade Peptides
-                </span>
-              </motion.div>
 
               <motion.h1
                 initial={{ opacity: 0, y: 24 }}

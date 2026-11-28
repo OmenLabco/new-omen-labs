@@ -111,7 +111,7 @@ export default function OrderStatus() {
               {order.tracking_number && (
                 <div className="mt-3 pt-3 border-t border-border flex items-center justify-between">
                   <span className="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">Tracking</span>
-                  <span className="font-mono text-xs font-medium">{order.carrier && `${order.carrier} · `}{order.tracking_number}</span>
+                  <span className="font-mono text-xs font-medium">{order.carrier && `${order.carrier} `}{order.tracking_number}</span>
                 </div>
               )}
               {order.estimated_delivery && (

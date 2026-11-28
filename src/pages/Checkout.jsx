@@ -633,18 +633,18 @@ export default function Checkout() {
             {bfActive && (
               <div className="flex justify-between text-emerald-500">
                 <span className="truncate pr-2">
-                  Black Friday · {[
+                  Black Friday: {[
                     blackFriday.kits ? `${blackFriday.kits} kit${blackFriday.kits > 1 ? 's' : ''} 60% off` : '',
                     blackFriday.freeVials ? `${blackFriday.freeVials} free vial${blackFriday.freeVials > 1 ? 's' : ''}` : '',
                     blackFriday.halfOffVials ? `${blackFriday.halfOffVials} vial${blackFriday.halfOffVials > 1 ? 's' : ''} 50% off` : '',
-                  ].filter(Boolean).join(' · ')}
+                  ].filter(Boolean).join(', ')}
                 </span>
                 <span className="shrink-0">-${blackFriday.discount.toFixed(2)}</span>
               </div>
             )}
             {bundleResult.applied.map((b) => (
               <div key={b.id} className="flex justify-between text-emerald-500">
-                <span className="truncate pr-2">Bundle · {b.name} ({b.pct}%)</span><span className="shrink-0">-${b.amount.toFixed(2)}</span>
+                <span className="truncate pr-2">Bundle: {b.name} ({b.pct}%)</span><span className="shrink-0">-${b.amount.toFixed(2)}</span>
               </div>
             ))}
             <div className="flex justify-between text-muted-foreground">
@@ -678,7 +678,7 @@ export default function Checkout() {
           <div className="p-6 rounded-2xl border border-primary/20 bg-primary/[0.04] mb-6">
             <div className="flex items-center justify-between mb-1">
               <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">Omen Rewards</h2>
-              <span className="text-xs text-muted-foreground">{account.membership?.name} · {account.points} pts</span>
+              <span className="text-xs text-muted-foreground">{account.membership?.name}, {account.points} points</span>
             </div>
             <p className="text-sm text-muted-foreground">You'll earn <strong className="text-foreground">{pointsWillEarn} points</strong> on this order.</p>
             {redeemablePoints >= 100 && (
@@ -740,7 +740,7 @@ export default function Checkout() {
             <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Shipping Method</h2>
             {freeShipping && (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 bg-emerald-500/10 rounded-full px-2.5 py-1">
-                <ShieldCheck className="h-3.5 w-3.5" /> {memberFreeShip ? `Free shipping with ${account?.membership?.name || 'membership'}` : 'Free shipping unlocked · $150+ order'}
+                <ShieldCheck className="h-3.5 w-3.5" /> {memberFreeShip ? `Free shipping with ${account?.membership?.name || 'membership'}` : 'Free shipping on $150+ orders'}
               </span>
             )}
           </div>
@@ -786,10 +786,10 @@ export default function Checkout() {
           <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-5">Payment Method</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
-              ...(squareAvailable ? [{ id: 'square', title: 'Credit / Debit Card', desc: 'Card · Apple Pay · Google Pay', badge: 'Instant' }] : []),
+              ...(squareAvailable ? [{ id: 'square', title: 'Credit / Debit Card', desc: 'Card, Apple Pay or Google Pay', badge: 'Instant' }] : []),
               { id: 'cashapp', title: 'Cash App', desc: 'Pay to $omenlabs', badge: 'Auto-confirm' },
               { id: 'zelle', title: 'Zelle', desc: 'Pay from your bank', badge: 'Auto-confirm' },
-              { id: 'crypto', title: 'Crypto', desc: 'USDC · USDT · BTC', badge: '10% off', badgeTone: 'save' },
+              { id: 'crypto', title: 'Crypto', desc: 'USDC, USDT or BTC', badge: '10% off', badgeTone: 'save' },
               ...(paypalAvailable ? [{ id: 'paypal', title: 'PayPal', desc: 'Pay with PayPal or card' }] : []),
               { id: 'manual', title: 'Manual / Invoice', desc: 'Invoice to follow' },
             ].map((opt) => {
@@ -928,7 +928,7 @@ export default function Checkout() {
 
           <div className="mt-4 flex items-center justify-center gap-2 text-[12px] text-emerald-600">
             <ShieldCheck className="h-4 w-4" />
-            <span className="font-medium">Secure checkout · encrypted &amp; discreet</span>
+            <span className="font-medium">Secure, encrypted and discreet checkout</span>
           </div>
           <p className="mt-2 text-[12px] text-muted-foreground text-center">
             {payment === 'square' && squareEmbedded

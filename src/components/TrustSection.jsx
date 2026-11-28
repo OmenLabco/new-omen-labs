@@ -114,10 +114,6 @@ export default function TrustSection() {
               <p className="text-sm text-muted-foreground mt-0.5">Every single compound is verified before it reaches you.</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-primary/30 bg-primary/[0.06]">
-            <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-            <span className="font-mono text-[11px] uppercase tracking-wider text-primary">Live Inventory Active</span>
-          </div>
         </motion.div>
       </div>
     </section>

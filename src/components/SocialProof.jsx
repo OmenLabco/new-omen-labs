@@ -63,7 +63,7 @@ export default function SocialProof() {
             {m.type === 'buy' ? (
               <>
                 <p className="text-sm font-medium truncate">{m.product}</p>
-                <p className="text-[11px] text-muted-foreground">Purchased · {m.ago}</p>
+                <p className="text-[11px] text-muted-foreground">Purchased {m.ago}</p>
               </>
             ) : (
               <>

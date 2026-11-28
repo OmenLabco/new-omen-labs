@@ -156,7 +156,7 @@ export default function ProductBuyPanel({ product, variants, variantIdx, onVaria
                     {bf ? '60% off' : kitSave > 0 ? `Save ${kitSave}%` : 'Special offer'}
                   </span>
                 </div>
-                <p className="text-[12px] text-white/60 mt-1">${(kitTotal / kitQty).toFixed(2)} / vial{bf ? ' · or mix 5 + 5' : ''}</p>
+                <p className="text-[12px] text-white/60 mt-1">${(kitTotal / kitQty).toFixed(2)} / vial{bf ? ', or mix 5 + 5' : ''}</p>
                 <div className="mt-2 flex items-baseline gap-2">
                   <p className="text-xl font-extrabold">${kitTotal.toFixed(2)}</p>
                   {kitSave > 0 && <p className="text-[12px] text-white/45 line-through">${(kitQty * unit).toFixed(2)}</p>}
@@ -170,7 +170,7 @@ export default function ProductBuyPanel({ product, variants, variantIdx, onVaria
 
       {/* Rewards */}
       <div className="flex items-center justify-between text-[13px] mb-5">
-        <span className="inline-flex items-center gap-2 text-muted-foreground"><Award className="h-4 w-4" /> Earn 1 pt per $1 · 100 pts = $5 off</span>
+        <span className="inline-flex items-center gap-2 text-muted-foreground"><Award className="h-4 w-4" /> Earn 1 point per $1. 100 points = $5 off.</span>
         <Link to="/account" className="font-semibold hover:text-primary">Rewards →</Link>
       </div>
 
@@ -197,7 +197,7 @@ export default function ProductBuyPanel({ product, variants, variantIdx, onVaria
       </div>
       {vStatus && !unavailable && (
         <p className="inline-flex items-center gap-2 text-[14px] font-medium">
-          <span className={`h-2 w-2 rounded-full ${vStatus.key === 'low' ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+          <span className={`h-2 w-2 rounded-full ${vStatus.key === 'low' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
           {vStatus.key === 'low' ? `Low stock — only ${vStatus.left} left` : 'In stock'}
         </p>
       )}

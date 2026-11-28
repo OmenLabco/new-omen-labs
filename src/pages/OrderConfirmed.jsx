@@ -165,7 +165,7 @@ export default function OrderConfirmed() {
             return (
               <div key={key} className="rounded-xl border border-amber-500/25 bg-amber-500/[0.03] p-3.5">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-sm font-semibold">{w.coin} <span className="text-muted-foreground font-normal">· {w.network}</span></span>
+                  <span className="text-sm font-semibold">{w.coin} <span className="text-muted-foreground font-normal">on {w.network}</span></span>
                   {w.note && <span className="text-[10px] text-muted-foreground">{w.note}</span>}
                 </div>
                 <div className="flex items-center gap-2">

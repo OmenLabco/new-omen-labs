@@ -14,7 +14,7 @@ export default function BlackFridayBanner({ compact = false }) {
         Buy one, get one free — or 50% off any second vial.
       </p>
       <p className="mt-1 text-sm text-white/70">
-        Plus <span className="font-semibold text-white">60% off 10-vial kits</span> (10 of one vial, or mix 5 + 5). Applied automatically at checkout · ends Sunday 11:59pm PT · can’t be combined with codes.
+        Plus <span className="font-semibold text-white">60% off 10-vial kits</span> (10 of one vial, or mix 5 + 5). Applied automatically at checkout. Ends Sunday 11:59pm PT and can’t be combined with codes.
       </p>
     </div>
   );

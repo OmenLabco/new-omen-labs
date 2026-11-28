@@ -32,10 +32,7 @@ export default function Verify() {
       <div className="max-w-5xl mx-auto">
         {/* Hero */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center max-w-2xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 mb-4 px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10">
-            <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-600">Third-Party Verified</span>
-          </div>
+          
           <h1 className="text-3xl md:text-5xl font-bold tracking-[-0.03em] mb-4">Lab Results & COA Verification</h1>
           <p className="text-base text-muted-foreground leading-relaxed">
             Every compound is independently HPLC-tested by <span className="text-foreground font-medium">Janoshik Analytical</span> and <span className="text-foreground font-medium">Freedom Diagnostics</span> — two of the industry's most trusted third-party labs. Pull any product's Certificate of Analysis below to see the issuing lab and results.
@@ -82,7 +79,7 @@ export default function Verify() {
                     className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-border hover:border-primary/40 hover:bg-accent/40 transition-colors group">
                     <span className="inline-flex items-center gap-2 text-sm">
                       <FileCheck className="h-4 w-4 text-primary" />
-                      COA — {coa.doses.join(' · ')}
+                      COA: {coa.doses.join(', ')}
                     </span>
                     <ExternalLink className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary" />
                   </a>

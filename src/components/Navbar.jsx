@@ -57,10 +57,9 @@ export default function Navbar({ cartCount = 0, onCartOpen, promo = false }) {
         <Link to="/catalog" className="block h-9 bg-gradient-to-r from-[#0a0e1a] via-[#16245a] to-[#0a0e1a] text-white hover:brightness-125 transition">
           <div className="max-w-7xl mx-auto h-full px-4 flex items-center justify-center gap-2 text-[11px] sm:text-[13px] font-medium whitespace-nowrap overflow-hidden">
             <span className="font-mono uppercase tracking-[0.2em] text-[#7ea4ff] text-[10px] sm:text-[11px]">Black Friday</span>
-            <span className="hidden sm:inline text-white/40">·</span>
-            <span className="hidden sm:inline">Buy one, get one free + 60% off 10-vial kits</span>
+            <span className="hidden sm:inline">Buy one, get one free + 60% off 10-vial kits.</span>
             <span className="sm:hidden">BOGO + 60% off kits</span>
-            <span className="hidden md:inline text-white/50">· ends Sunday</span>
+            <span className="hidden md:inline text-white/50">Ends Sunday.</span>
             <span className="underline underline-offset-2 decoration-white/40">Shop now →</span>
           </div>
         </Link>

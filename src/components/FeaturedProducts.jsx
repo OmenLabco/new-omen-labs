@@ -108,7 +108,7 @@ export default function FeaturedProducts() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground">
-                    {String(i + 1).padStart(2, '0')}{i === 0 && <span className="ml-2 uppercase text-foreground">· Best seller</span>}
+                    {String(i + 1).padStart(2, '0')}{i === 0 && <span className="ml-2 uppercase text-foreground">Best seller</span>}
                   </p>
                   <p className="font-bold text-[15px] truncate group-hover:text-primary transition-colors">{p.name}</p>
                   <p className="text-[13px] font-bold">

@@ -60,7 +60,7 @@ function openReceipt({ receiptNo, amount, methodLabel, handle, paidDate, code, n
         ${name ? row('Affiliate', name) : ''}
       </table>
     </div>
-    <div class="ft">This confirms an affiliate commission payout from Omen Labs · omenlabs.co. Keep for your records. Questions? support@omenlabs.co</div>
+    <div class="ft">This confirms an affiliate commission payout from Omen Labs (omenlabs.co). Keep for your records. Questions? support@omenlabs.co</div>
   </div>
   <div class="noprint"><button class="btn" onclick="window.print()">Print / Save as PDF</button></div>
   <script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250);};<\/script>
@@ -236,10 +236,6 @@ function Landing({ onAuthed, join }) {
         <div aria-hidden className="pointer-events-none absolute inset-0 hex-grid" />
         <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 70% at 50% 30%, rgba(60, 100, 255, 0.09) 0%, transparent 70%)' }} />
         <div className="relative text-center max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/30 bg-primary/[0.07] mb-6">
-            <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">Affiliate Program</span>
-          </div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-5">Earn up to <span className="text-primary">15%</span> on every sale</h1>
           <p className="text-base text-muted-foreground leading-relaxed mb-8">
             Partner with Omen Labs. Share your custom code, give your audience 20% off their first order, and earn growing
@@ -387,7 +383,7 @@ function PayoutBox({ payout, affiliate, onDone }) {
           <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mb-1">Available to Withdraw</p>
           <p className="text-3xl font-bold text-emerald-500">${payout.available.toFixed(2)}</p>
           <p className="text-xs text-muted-foreground mt-1">
-            ${payout.paid.toFixed(2)} paid{payout.pending > 0 ? ` · $${payout.pending.toFixed(2)} pending` : ''}
+            ${payout.paid.toFixed(2)} paid{payout.pending > 0 ? `, $${payout.pending.toFixed(2)} pending` : ''}
           </p>
         </div>
         <Button onClick={() => { setOpen((o) => !o); setError(''); setOk(''); }} disabled={payout.available <= 0} className="h-10 gap-2">
@@ -418,7 +414,7 @@ function PayoutBox({ payout, affiliate, onDone }) {
               <button type="button" onClick={() => setAmount(String(payout.available.toFixed(2)))} className="font-mono text-[10px] uppercase tracking-wider text-primary hover:underline">Max ${payout.available.toFixed(2)}</button>
             </div>
             <input type="number" step="0.01" min="0" max={payout.available} value={amount} onChange={(e) => setAmount(e.target.value)}
-              placeholder={`Full balance · $${payout.available.toFixed(2)}`}
+              placeholder={`Full balance ($${payout.available.toFixed(2)})`}
               className={`w-full h-11 px-3 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 ${over ? 'border-destructive focus:ring-destructive/30' : 'border-border focus:ring-primary/30'}`} />
             {over && <p className="text-xs text-destructive mt-1.5">Max you can withdraw is ${payout.available.toFixed(2)}.</p>}
           </div>
@@ -436,12 +432,12 @@ function PayoutBox({ payout, affiliate, onDone }) {
                 <div className="min-w-0">
                   <p className="text-sm">
                     <span className="font-semibold">${Number(h.amount).toFixed(2)}</span>
-                    <span className="text-muted-foreground"> · {methods[h.method] || h.method}</span>
+                    <span className="text-muted-foreground"> via {methods[h.method] || h.method}</span>
                   </p>
                   {h.status === 'paid' ? (
                     <p className="text-[11px] text-muted-foreground mt-0.5">
                       {h.paid_date ? new Date(h.paid_date).toLocaleString() : ''}
-                      {h.receipt_no ? <> · <span className="font-mono">{h.receipt_no}</span></> : null}
+                      {h.receipt_no ? <>, receipt <span className="font-mono">{h.receipt_no}</span></> : null}
                     </p>
                   ) : (
                     <p className="text-[11px] text-muted-foreground mt-0.5">Requested {h.created_date ? new Date(h.created_date).toLocaleDateString() : ''}</p>
@@ -575,7 +571,7 @@ function Dashboard({ onLogout }) {
             <div key={o.order_number} className="flex items-center justify-between p-4 rounded-xl border border-border">
               <div>
                 <p className="font-mono text-sm font-semibold">{o.order_number}</p>
-                <p className="text-xs text-muted-foreground">{o.created_date ? new Date(o.created_date).toLocaleDateString() : ''} · {o.status}</p>
+                <p className="text-xs text-muted-foreground">{o.created_date ? new Date(o.created_date).toLocaleDateString() : ''}, {o.status}</p>
               </div>
               <div className="text-right">
                 <p className="text-sm font-semibold text-emerald-500">+${Number(o.commission || 0).toFixed(2)}</p>

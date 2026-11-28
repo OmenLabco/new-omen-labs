@@ -301,7 +301,7 @@ export default function ProductDetail() {
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-medium truncate group-hover/pair:text-primary transition-colors">{p.name}</p>
                             <p className="font-mono text-[10px] text-muted-foreground truncate">
-                              {p.price != null ? `$${p.price.toFixed(2)}${p.has_multiple ? '+' : ''}` : 'TBA'}{v?.dose ? ` · ${v.dose}` : ''}
+                              {p.price != null ? `$${p.price.toFixed(2)}${p.has_multiple ? '+' : ''}` : 'TBA'}{v?.dose ? `, ${v.dose}` : ''}
                             </p>
                           </div>
                         </Link>
@@ -346,7 +346,7 @@ export default function ProductDetail() {
         <div className="flex items-center gap-3">
           <div className="min-w-0">
             <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground truncate">
-              {product.name}{variant.dose ? ` · ${variant.dose}` : ''}{quantity > 1 ? ` × ${quantity}` : ''}
+              {product.name}{variant.dose ? ` ${variant.dose}` : ''}{quantity > 1 ? ` × ${quantity}` : ''}
             </p>
             <p className="text-lg font-bold leading-tight">
               {product.coming_soon ? 'TBA' : `$${(discountedUnitPrice * quantity).toFixed(2)}`}

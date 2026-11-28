@@ -86,7 +86,7 @@ export default function QuickAddButton({ product, stock = {}, soldOut = false, a
       className={`relative z-[2] flex w-full items-center justify-center gap-1.5 rounded-full font-bold ${pad} transition-colors active:scale-[0.98] ${added ? 'bg-emerald-600 text-white' : 'bg-foreground text-background hover:bg-primary'}`}
     >
       <SwapIcon done={added} />
-      {added ? 'Added' : <>Add to cart{product.has_multiple && size !== 'xs' && <span className="hidden sm:inline font-medium opacity-70">· {v.dose}</span>}</>}
+      {added ? 'Added' : <>Add to cart{product.has_multiple && size !== 'xs' && <span className="hidden sm:inline font-medium opacity-70">({v.dose})</span>}</>}
     </button>
   );
 }

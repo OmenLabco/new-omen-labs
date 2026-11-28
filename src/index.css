@@ -160,7 +160,7 @@
 
 /* ── peptide hamburger ── */
 .burger .bar{display:block;width:20px;height:2px;background:hsl(var(--foreground));border-radius:2px;position:relative;transition:transform .55s cubic-bezier(.2,.7,.3,1),opacity .3s,width .4s}
-.burger .bar::after{content:"";position:absolute;right:-2px;top:50%;width:4px;height:4px;border-radius:50%;background:hsl(var(--primary));transform:translateY(-50%);transition:transform .55s cubic-bezier(.2,.7,.3,1),opacity .3s;animation:node 2.4s ease-in-out infinite}
+.burger .bar::after{content:"";position:absolute;right:-2px;top:50%;width:4px;height:4px;border-radius:50%;background:hsl(var(--primary));transform:translateY(-50%);transition:transform .55s cubic-bezier(.2,.7,.3,1),opacity .3s}
 .burger .bar:nth-child(2){width:14px}
 .burger .bar:nth-child(2)::after{animation-delay:.4s}
 .burger .bar:nth-child(3){width:17px}

@@ -191,7 +191,7 @@ export default function Catalog() {
                       {lowStock && (
                         <div className="absolute top-3 left-3">
                           <span className="inline-flex items-center gap-1 font-mono text-[8px] sm:text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full bg-white/85 backdrop-blur text-amber-600 border border-amber-500/30">
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />{liveStatus.label}
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />{liveStatus.label}
                           </span>
                         </div>
                       )}

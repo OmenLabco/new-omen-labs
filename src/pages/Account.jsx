@@ -192,7 +192,7 @@ function Dashboard({ onLogout }) {
           <Award className="h-5 w-5 text-primary mb-3" />
           <p className="text-2xl font-bold">{membership?.active ? 'Omen VIP' : 'Free account'}</p>
           {membership?.active ? (
-            <p className="text-xs text-muted-foreground mt-1">2× points · free shipping</p>
+            <p className="text-xs text-muted-foreground mt-1">2× points and free shipping</p>
           ) : (
             <p className="text-xs text-muted-foreground mt-3">Upgrade for 2× points + free shipping — <Link to="/membership" className="text-primary">see Omen VIP →</Link></p>
           )}
@@ -218,7 +218,7 @@ function Dashboard({ onLogout }) {
             <div key={o.order_number} className="flex items-center justify-between p-4 rounded-xl border border-border">
               <div>
                 <p className="font-mono text-sm font-semibold">{o.order_number}</p>
-                <p className="text-xs text-muted-foreground">{o.created_date ? new Date(o.created_date).toLocaleDateString() : ''} · {o.status}</p>
+                <p className="text-xs text-muted-foreground">{o.created_date ? new Date(o.created_date).toLocaleDateString() : ''}, {o.status}</p>
               </div>
               <div className="text-right">
                 <p className="text-sm font-semibold">${Number(o.total || 0).toFixed(2)}</p>

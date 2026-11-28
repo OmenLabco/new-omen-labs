@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Check, Crown, Truck, Star, Sparkles } from 'lucide-react';
+import { Check, Crown, Truck, Star, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const PERKS = [
   { icon: Truck, title: 'Free shipping', desc: 'Free shipping on every order, every time.' },
   { icon: Star, title: '2× points', desc: 'Earn double rewards points on all purchases.' },
-  { icon: Sparkles, title: 'Early access', desc: 'First access to new compounds and restocks.' },
+  { icon: Bell, title: 'Early access', desc: 'First access to new compounds and restocks.' },
 ];
 
 export default function Membership() {
