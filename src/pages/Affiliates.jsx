@@ -200,9 +200,19 @@ const PERKS = [
 ];
 
 const TIERS = [
-  { name: 'Silver', rate: '5%', req: 'Start here', highlight: false },
-  { name: 'Gold', rate: '10%', req: '10+ sales', highlight: true },
-  { name: 'Platinum', rate: '17%', req: '30+ sales', highlight: false },
+  { name: 'Silver', rate: '5%', req: 'Start here', highlight: false, card: 'from-slate-100 to-slate-200/70 border-slate-300/70', ink: 'text-slate-600' },
+  { name: 'Gold', rate: '10%', req: '10+ sales', highlight: true, card: 'from-amber-50 to-amber-200/60 border-amber-300/70', ink: 'text-amber-600' },
+  { name: 'Platinum', rate: '17%', req: '30+ sales', highlight: false, card: 'from-violet-100 to-blue-100 border-violet-300/70', ink: 'text-violet-600' },
+];
+
+// Rotating accent colours for icon tiles, so sections aren't all one blue.
+const ACCENTS = [
+  'bg-blue-500/10 text-blue-600 border-blue-500/20',
+  'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+  'bg-violet-500/10 text-violet-600 border-violet-500/20',
+  'bg-amber-500/10 text-amber-600 border-amber-500/20',
+  'bg-pink-500/10 text-pink-600 border-pink-500/20',
+  'bg-teal-500/10 text-teal-600 border-teal-500/20',
 ];
 
 const FAQS = [
@@ -218,27 +228,40 @@ function Landing({ onAuthed, join }) {
   const scrollToJoin = () => document.getElementById('join')?.scrollIntoView({ behavior: 'smooth' });
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="text-center max-w-2xl mx-auto">
-        <div className="flex items-center gap-2 mb-3 justify-center">
-          <div className="h-px w-6 bg-primary" />
-          <span className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary">Affiliate Program</span>
-          <div className="h-px w-6 bg-primary" />
-        </div>
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-5">Earn up to 17% on every sale</h1>
-        <p className="text-base text-muted-foreground leading-relaxed mb-8">
-          Partner with Omen Labs. Share your custom code, give your audience 20% off their first order, and earn growing
-          commission on every purchase.
-        </p>
-        <Button onClick={scrollToJoin} className="h-12 px-8 text-sm font-medium tracking-wide">{join ? 'Activate your code' : 'Become an Affiliate'}</Button>
-      </div>
-
-      <div className="grid grid-cols-3 gap-4 mt-16 mb-20">
-        {[{ v: '17%', l: 'Top commission' }, { v: '20%', l: 'Off for new customers' }, { v: '$0', l: 'Cost to join' }].map((s) => (
-          <div key={s.l} className="text-center p-5 rounded-2xl border border-border bg-card">
-            <p className="text-3xl md:text-4xl font-bold text-primary">{s.v}</p>
-            <p className="text-xs text-muted-foreground mt-1">{s.l}</p>
+      {/* Hero: navy panel with soft colour glows, same family as the hero/Black Friday art */}
+      <div className="relative overflow-hidden rounded-3xl bg-[#0a0e1a] text-white px-6 py-14 sm:px-12 sm:py-16 mb-20">
+        <div aria-hidden className="pointer-events-none absolute -top-24 -left-20 h-72 w-72 rounded-full bg-blue-500/30 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-28 right-0 h-80 w-80 rounded-full bg-violet-500/30 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute top-10 right-1/3 h-40 w-40 rounded-full bg-emerald-400/15 blur-3xl" />
+        <div className="relative text-center max-w-2xl mx-auto">
+          <div className="flex items-center gap-2 mb-3 justify-center">
+            <div className="h-px w-6 bg-blue-300" />
+            <span className="font-mono text-[11px] uppercase tracking-[0.25em] text-blue-300">Affiliate Program</span>
+            <div className="h-px w-6 bg-blue-300" />
           </div>
-        ))}
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-5">
+            Earn up to <span className="bg-gradient-to-r from-blue-300 via-violet-300 to-pink-300 bg-clip-text text-transparent">17%</span> on every sale
+          </h1>
+          <p className="text-base text-white/70 leading-relaxed mb-8">
+            Partner with Omen Labs. Share your custom code, give your audience 20% off their first order, and earn growing
+            commission on every purchase.
+          </p>
+          <button onClick={scrollToJoin} className="h-12 px-8 rounded-full bg-white text-[#0a0e1a] text-sm font-semibold tracking-wide hover:bg-blue-50 transition-colors">
+            {join ? 'Activate your code' : 'Become an Affiliate'}
+          </button>
+        </div>
+        <div className="relative grid grid-cols-3 gap-3 sm:gap-4 mt-12 max-w-3xl mx-auto">
+          {[
+            { v: '17%', l: 'Top commission', c: 'text-blue-300' },
+            { v: '20%', l: 'Off for new customers', c: 'text-emerald-300' },
+            { v: '$0', l: 'Cost to join', c: 'text-amber-300' },
+          ].map((st) => (
+            <div key={st.l} className="text-center p-4 sm:p-5 rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur">
+              <p className={`text-3xl md:text-4xl font-bold ${st.c}`}>{st.v}</p>
+              <p className="text-[11px] sm:text-xs text-white/60 mt-1">{st.l}</p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="mb-20">
@@ -246,9 +269,9 @@ function Landing({ onAuthed, join }) {
         <p className="text-sm text-muted-foreground text-center mb-10">The more you sell, the more you earn.</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {TIERS.map((t) => (
-            <div key={t.name} className={`p-6 rounded-2xl border text-center ${t.highlight ? 'border-primary/40 bg-primary/[0.04]' : 'border-border bg-card'}`}>
-              <p className="font-mono text-[11px] uppercase tracking-widest text-primary mb-2">{t.name}</p>
-              <p className="text-4xl font-bold mb-2">{t.rate}</p>
+            <div key={t.name} className={`relative p-6 rounded-2xl border text-center bg-gradient-to-br ${t.card} ${t.highlight ? 'shadow-lg shadow-amber-500/10 md:-translate-y-2' : ''}`}>
+              <p className={`font-mono text-[11px] uppercase tracking-widest mb-2 ${t.ink}`}>{t.name}</p>
+              <p className={`text-4xl font-bold mb-2 ${t.ink}`}>{t.rate}</p>
               <p className="text-xs text-muted-foreground">{t.req}</p>
             </div>
           ))}
@@ -263,9 +286,9 @@ function Landing({ onAuthed, join }) {
             ['1', 'Earn on every order', 'Each order placed with your code adds your tier’s percentage of the order subtotal to your balance.'],
             ['2', 'Request a payout', 'From your dashboard, tap “Request payout” and choose CashApp, PayPal, Zelle, or crypto (USDT on Solana).'],
             ['3', 'Get paid + a receipt', 'We send it to the details you give us and email you a receipt. Every payout is listed in your dashboard.'],
-          ].map(([n, t, d]) => (
+          ].map(([n, t, d], i) => (
             <div key={n} className="p-6 rounded-2xl border border-border bg-card">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-primary mb-2">Step {n}</p>
+              <span className={`inline-grid place-items-center h-9 w-9 rounded-full border font-bold text-sm mb-3 ${ACCENTS[i]}`}>{n}</span>
               <h3 className="font-semibold mb-1.5">{t}</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">{d}</p>
             </div>
@@ -279,8 +302,8 @@ function Landing({ onAuthed, join }) {
           {STEPS.map((s, i) => (
             <div key={s.title} className="p-6 rounded-2xl border border-border bg-card relative">
               <span className="absolute top-5 right-5 font-mono text-3xl font-bold text-white/[0.06]">{i + 1}</span>
-              <div className="h-11 w-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4">
-                <s.icon className="h-5 w-5 text-primary" />
+              <div className={`h-11 w-11 rounded-xl border flex items-center justify-center mb-4 ${ACCENTS[(i + 2) % ACCENTS.length]}`}>
+                <s.icon className="h-5 w-5" />
               </div>
               <h3 className="font-semibold mb-1.5">{s.title}</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
@@ -292,9 +315,9 @@ function Landing({ onAuthed, join }) {
       <div className="mb-20">
         <h2 className="text-2xl font-bold tracking-tight text-center mb-10">Why partner with us</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {PERKS.map((p) => (
+          {PERKS.map((p, i) => (
             <div key={p.title} className="p-5 rounded-2xl border border-border bg-card">
-              <p.icon className="h-5 w-5 text-primary mb-3" />
+              <div className={`h-10 w-10 rounded-xl border grid place-items-center mb-3 ${ACCENTS[i % ACCENTS.length]}`}><p.icon className="h-5 w-5" /></div>
               <h3 className="font-medium mb-1">{p.title}</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">{p.desc}</p>
             </div>
@@ -302,9 +325,9 @@ function Landing({ onAuthed, join }) {
         </div>
       </div>
 
-      <div className="mb-20 p-8 rounded-2xl border border-border bg-card">
+      <div className="mb-20 p-8 rounded-2xl border border-violet-200 bg-gradient-to-br from-blue-50 via-violet-50 to-pink-50">
         <div className="flex items-center gap-3 mb-5">
-          <Users className="h-5 w-5 text-primary" />
+          <Users className="h-5 w-5 text-violet-600" />
           <h2 className="text-xl font-bold tracking-tight">Who it's for</h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm text-muted-foreground">
@@ -601,7 +624,7 @@ export default function Affiliates() {
   };
 
   return (
-    <div className="min-h-screen py-20 px-6">
+    <div className="min-h-screen py-20 px-4 sm:px-6 bg-[radial-gradient(ellipse_70%_40%_at_10%_0%,rgba(59,130,246,0.08),transparent),radial-gradient(ellipse_60%_40%_at_100%_60%,rgba(139,92,246,0.07),transparent)]">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         {content()}
       </motion.div>
