@@ -9,6 +9,9 @@
 import { renderImageEmail, renderOwnerNotification, sendEmail, orderSubject } from './email.js';
 import { signOrder, verifyOrder } from './token.js';
 import { priceFor } from './prices.js';
+import { salePrice } from '../src/data/salePrices.js';
+// Unit price before any deal: a live flat sale price, else the table price.
+const basePrice = (sku) => salePrice(sku) ?? priceFor(sku).price;
 import { getStockMap, decrementStockForOrder } from './stock.js';
 import { getPromo, promoUsable, incrementPromoUse } from './promos.js';
 import { computeBundleDiscount } from '../src/data/bundles.js';
@@ -187,7 +190,8 @@ export async function processOrder(body, env, opts = {}) {
     let q = Math.floor(Number(i.quantity));
     if (!Number.isFinite(q) || q < 1) return json({ error: 'Invalid quantity.' }, 400);
     if (q > 100) q = 100;
-    const unit = +(entry.price * (1 - qtyPct(q) / 100)).toFixed(2);
+    const sale = salePrice(i.product_id);
+    const unit = sale != null ? sale : +(entry.price * (1 - qtyPct(q) / 100)).toFixed(2);
     pricedItems.push({
       product_id: i.product_id,
       product_name: i.product_name || i.product_id,
@@ -209,9 +213,9 @@ export async function processOrder(body, env, opts = {}) {
   // Computed on BASE prices by the same function the checkout page uses. When it
   // applies, it replaces quantity tiers, bundle deals and codes — it never stacks
   // with them. Crypto 10% and reward points still apply on top (owner's call).
-  const blackFriday = computeBlackFriday(pricedItems.map((it) => ({ ...it, price: priceFor(it.product_id).price })));
+  const blackFriday = computeBlackFriday(pricedItems.map((it) => ({ ...it, price: basePrice(it.product_id) })));
   const bfActive = blackFriday.discount > 0;
-  if (bfActive) for (const it of pricedItems) it.price = priceFor(it.product_id).price;
+  if (bfActive) for (const it of pricedItems) it.price = basePrice(it.product_id);
   const promoDealDiscount = bfActive ? blackFriday.discount : 0;
 
   // From here on, use the server-priced line items only.

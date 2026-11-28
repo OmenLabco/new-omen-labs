@@ -209,6 +209,9 @@ export default function Catalog() {
                           ) : (
                             <>
                               {product.has_multiple && <span className="block text-[9px] sm:text-[10px] font-medium text-muted-foreground leading-none">From</span>}
+                              {product.variants?.[0]?.regular_price != null && (
+                                <span className="block text-[11px] sm:text-xs text-muted-foreground line-through leading-none">${product.variants[0].regular_price.toFixed(2)}</span>
+                              )}
                               <span className="text-base sm:text-xl font-extrabold leading-tight">${product.price?.toFixed(2)}</span>
                             </>
                           )}

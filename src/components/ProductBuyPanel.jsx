@@ -4,10 +4,13 @@ import { Minus, Plus, Check, Award } from 'lucide-react';
 import { getDiscountedPrice } from '@/lib/discountTiers';
 import { computeBlackFriday, isBlackFriday, isBlackFridayEligible } from '@/data/blackFriday';
 import { neutralCutoutFor } from '@/data/cutouts';
+import { salePrice } from '@/data/salePrices';
 
 // Total for q vials of one SKU, exactly as checkout will price it: Black Friday
 // deal when it applies, otherwise the multi-vial tier.
 function totalFor(sku, unit, q) {
+  const sale = salePrice(sku);
+  if (sale != null) return q * sale;
   const bf = computeBlackFriday([{ product_id: sku, quantity: q, price: unit }]);
   return bf.discount > 0 ? q * unit - bf.discount : q * getDiscountedPrice(unit, q);
 }

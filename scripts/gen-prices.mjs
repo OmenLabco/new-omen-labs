@@ -13,7 +13,8 @@ const lines = [];
 for (const p of ALL_PRODUCTS) {
   for (const v of p.variants || []) {
     const key = `${p.id}_${v.dose}`;
-    const price = v.price == null ? 'null' : v.price;
+    const base = v.regular_price ?? v.price; // never bake a temporary sale price in
+    const price = base == null ? 'null' : base;
     lines.push(`  ${JSON.stringify(key)}: { price: ${price} },`);
   }
 }

@@ -1,4 +1,17 @@
+import { ALL_PRODUCTS } from '@/data/products';
+import { isSaleSku, salePrice } from '@/data/salePrices';
+import { getDiscountedPrice } from '@/lib/discountTiers';
+
 const CART_KEY = 'omenlabs_cart';
+
+const REGULAR = {};
+for (const p of ALL_PRODUCTS) for (const v of p.variants || []) REGULAR[`${p.id}_${v.dose}`] = v.regular_price ?? v.price;
+function reprice(i) {
+  if (!isSaleSku(i.product_id)) return i;
+  const s = salePrice(i.product_id);
+  const price = s != null ? s : getDiscountedPrice(REGULAR[i.product_id], i.quantity);
+  return price === i.price ? i : { ...i, price };
+}
 
 function readCart() {
   try {
@@ -14,7 +27,7 @@ function writeCart(items) {
 
 export const cart = {
   list() {
-    return readCart();
+    return readCart().map(reprice);
   },
 
   add({ product_id, product_name, quantity, price }) {

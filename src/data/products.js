@@ -1,3 +1,4 @@
+import { salePrice } from './salePrices.js';
 // Product catalog. Prices sourced from Omen_Labs_Pricing.xlsx (June 2026).
 // Each product has `variants` (dose + price). `price`/`dosage` mirror the first
 // variant for backward compatibility. `coming_soon: true` = listed, not purchasable.
@@ -484,6 +485,13 @@ const COA_BY_SLUG = {
   "semax": "/coa/semax.jpg",
   "nad": "/coa/nad.jpg",
 };
+
+// Live flat sale prices (see salePrices.js). regular_price keeps the normal
+// price for strikethroughs and for scripts/gen-prices.mjs.
+for (const p of ALL_PRODUCTS) for (const v of p.variants) {
+  const sale = salePrice(`${p.id}_${v.dose}`);
+  if (sale != null && v.price != null) { v.regular_price = v.price; v.price = sale; }
+}
 
 // Backward-compatible fields: price = lowest variant price, dosage = first dose
 for (const p of ALL_PRODUCTS) {
