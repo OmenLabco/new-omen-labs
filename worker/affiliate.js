@@ -6,6 +6,10 @@
 
 import { getPromo, promoUsable } from './promos.js';
 import { isNewCustomer } from './firstOrder.js';
+import { sendEmail, renderPayoutRequestAlert } from './email.js';
+
+// Where payout-request alerts go: the owner's own inbox.
+const OWNER_ALERT_EMAIL = 'JacobBurlachenko@gmail.com';
 import { hashPassword, checkPassword, decodeCredentials, issueUserSession, readUserSession, sessionMatches } from './auth.js';
 
 export const NEW_CUSTOMER_DISCOUNT = 0.20;       // 20% off for first-time customers
@@ -199,6 +203,17 @@ export async function requestPayout(request, env) {
   ).bind(aff.code, aff.email.toLowerCase(), amount, method, handle, 'requested', now).run();
   // Remember these details as the affiliate's default for next time.
   await env.DB.prepare('UPDATE affiliates SET payout_method = ?, payout_handle = ? WHERE code = ?').bind(method, handle, aff.code).run();
+
+  // Tell the owner. The request is already saved and shows in Admin, so a
+  // failed email must not fail the affiliate's request.
+  try {
+    await sendEmail(env, {
+      to: OWNER_ALERT_EMAIL,
+      subject: `Payout request: $${amount.toFixed(2)} to ${aff.code} via ${PAYOUT_METHODS[method]}`,
+      html: renderPayoutRequestAlert({ name: aff.name, email: aff.email, code: aff.code, amount, methodLabel: PAYOUT_METHODS[method], handle, available: ps.available }),
+      replyTo: aff.email,
+    });
+  } catch {}
 
   return json({ ok: true, amount, method, handle });
 }

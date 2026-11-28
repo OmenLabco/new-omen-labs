@@ -378,6 +378,29 @@ export function renderImageOnlyEmail({ imageUrl, heading = 'Omen Labs', preheade
 </html>`;
 }
 
+// Owner alert — an affiliate asked to be paid. Says exactly what to send where,
+// so the owner can pay from their phone, then mark it paid in Admin.
+export function renderPayoutRequestAlert({ name, email, code, amount, methodLabel, handle, available, site = 'https://omenlabs.co' }) {
+  const row = (k, v, opts = {}) => `<tr>
+    <td style="padding:14px 20px;border-bottom:1px solid ${ROW_BORDER};font-size:13px;color:${MUTED}">${esc(k)}</td>
+    <td style="padding:14px 20px;border-bottom:1px solid ${ROW_BORDER};font-size:${opts.big ? '20px' : '14px'};font-weight:${opts.big ? '700' : '400'};color:${opts.big ? '#fbbf24' : '#e5e8ef'};text-align:right${opts.mono ? `;font-family:${MONO}` : ''}">${v}</td>
+  </tr>`;
+  return layout(`
+    ${heading('Payout Requested')}
+    ${divider()}
+    ${para(`<strong style="color:${WHITE}">${esc(name || code)}</strong> asked to be paid their affiliate commission.`)}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 6px;background:${PANEL};border:1px solid ${BORDER};border-radius:12px;border-collapse:separate;overflow:hidden">
+      ${row('Amount', `$${Number(amount).toFixed(2)}`, { big: true })}
+      ${row('Send via', esc(methodLabel))}
+      ${row('Send to', esc(handle), { mono: true })}
+      ${row('Affiliate code', esc(code), { mono: true })}
+      ${row('Affiliate email', esc(email))}
+      ${row('Left after this', `$${Math.max(0, Number(available) - Number(amount)).toFixed(2)}`)}
+    </table>
+    ${para(`Once you've sent it, open <a href="${site}/admin/orders" style="color:${BLUE}">Admin → Affiliates</a> and press <strong style="color:${WHITE}">Mark paid</strong>. That emails them their receipt.`)}
+  `);
+}
+
 // Affiliate payout receipt — sent when the owner marks a payout as paid.
 export function renderPayoutReceipt({ name, code, amount, methodLabel, handle, receiptNo, paidDate }) {
   let when;

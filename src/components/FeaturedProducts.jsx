@@ -1,15 +1,24 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, TrendingUp } from 'lucide-react';
 import ProductVialImage from './ProductVialImage';
 import { getFeaturedProducts } from '@/data/products';
+import QuickAddButton from './QuickAddButton';
+import { getStock, productStatus } from '@/lib/stockApi';
 
 const products = getFeaturedProducts();
 const top3 = products.slice(0, 3);
 const rest = products.slice(3, 9);
 
 export default function FeaturedProducts() {
+  const [stock, setStock] = useState({});
+  useEffect(() => { getStock().then(setStock).catch(() => {}); }, []);
   if (products.length === 0) return null;
+  const soldOutOf = (p) => {
+    const s = productStatus(p, stock);
+    return s ? s.key === 'out' : (p.in_stock === false && !p.coming_soon);
+  };
 
   return (
     <section className="py-24 md:py-36 relative overflow-hidden">
@@ -55,7 +64,8 @@ export default function FeaturedProducts() {
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: i * 0.08 }}
             >
-              <Link to={`/product/${p.slug}`} className="card-lift group flex h-full flex-col rounded-3xl bg-secondary/40 overflow-hidden">
+              <div className="card-lift group relative flex h-full flex-col rounded-3xl bg-secondary/40 overflow-hidden">
+                <Link to={`/product/${p.slug}`} aria-label={p.name} className="absolute inset-0 z-[1] rounded-3xl" />
                 <div className="relative aspect-[4/3.4] overflow-hidden rounded-3xl">
                   <ProductVialImage image={p.image} name={p.name} className="absolute inset-0 h-full w-full group-hover:scale-[1.04] transition-transform duration-700" style={{ objectFit: 'cover' }} />
                   <span className="absolute top-4 left-4 font-mono text-[11px] tracking-[0.2em] px-2.5 py-1 rounded-full bg-white/85 backdrop-blur text-foreground">
@@ -78,11 +88,11 @@ export default function FeaturedProducts() {
                       <span className="text-xl font-extrabold">${p.price?.toFixed(2)}</span>
                     </p>
                   </div>
-                  <span className="mt-4 block w-full text-center rounded-full font-bold text-sm py-3 bg-foreground text-background group-hover:bg-primary transition-colors">
-                    View
-                  </span>
+                  <div className="mt-auto pt-4">
+                    <QuickAddButton product={p} stock={stock} soldOut={soldOutOf(p)} awaitingCoa={!!p.awaiting_coa} />
+                  </div>
                 </div>
-              </Link>
+              </div>
             </motion.div>
           ))}
         </div>
@@ -91,7 +101,8 @@ export default function FeaturedProducts() {
         <div className="md:hidden flex flex-col gap-2.5">
           {top3.map((p, i) => (
             <motion.div key={p.id} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }}>
-              <Link to={`/product/${p.slug}`} className="card-lift group flex items-center gap-3 rounded-2xl bg-secondary/40 p-2.5 active:scale-[0.99]">
+              <div className="card-lift group relative flex items-center gap-3 rounded-2xl bg-secondary/40 p-2.5">
+                <Link to={`/product/${p.slug}`} aria-label={p.name} className="absolute inset-0 z-[1] rounded-2xl" />
                 <div className="relative h-16 w-16 shrink-0 rounded-xl overflow-hidden bg-secondary">
                   <ProductVialImage image={p.image} name={p.name} className="absolute inset-0 h-full w-full" style={{ objectFit: 'cover' }} />
                 </div>
@@ -104,8 +115,8 @@ export default function FeaturedProducts() {
                     {p.has_multiple && <span className="text-[10px] font-normal text-muted-foreground">from </span>}${p.price?.toFixed(2)}
                   </p>
                 </div>
-                <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mr-1 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
-              </Link>
+                <QuickAddButton product={p} stock={stock} soldOut={soldOutOf(p)} awaitingCoa={!!p.awaiting_coa} size="icon" />
+              </div>
             </motion.div>
           ))}
         </div>
@@ -124,11 +135,11 @@ export default function FeaturedProducts() {
             </p>
             <div className="flex gap-3 overflow-x-auto snap-x pt-3 pb-4 -mx-4 px-4 sm:mx-0 sm:px-2 sm:-mx-2 scrollbar-none">
               {rest.map((product) => (
-                <Link
+                <div
                   key={product.id}
-                  to={`/product/${product.slug}`}
-                  className="card-lift group shrink-0 w-44 sm:w-48 snap-start rounded-2xl border border-border bg-card overflow-hidden active:scale-[0.97] hover:border-primary/30"
+                  className="card-lift group relative shrink-0 w-44 sm:w-48 snap-start rounded-2xl border border-border bg-card overflow-hidden hover:border-primary/30"
                 >
+                  <Link to={`/product/${product.slug}`} aria-label={product.name} className="absolute inset-0 z-[1] rounded-2xl" />
                   <div className="relative aspect-square overflow-hidden">
                     <ProductVialImage
                       image={product.image}
@@ -147,11 +158,11 @@ export default function FeaturedProducts() {
                         ${product.price?.toFixed(2)}
                       </p>
                     </div>
-                    <span className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 h-8 rounded-lg bg-secondary text-foreground text-xs font-semibold group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                      View <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
+                    <div className="mt-2.5">
+                      <QuickAddButton product={product} stock={stock} soldOut={soldOutOf(product)} awaitingCoa={!!product.awaiting_coa} size="xs" />
+                    </div>
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
 

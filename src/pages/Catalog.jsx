@@ -6,6 +6,7 @@ import { PRODUCTS, getProductsByCategory, sortByPopularity, getCategories } from
 import OmenLogo from '../components/OmenLogo';
 import CategoryFilter from '../components/CategoryFilter';
 import ProductVialImage from '../components/ProductVialImage';
+import QuickAddButton from '../components/QuickAddButton';
 import BundlesSection from '../components/BundlesSection';
 import BlackFridayBanner from '../components/BlackFridayBanner';
 import PercentField from '../components/PercentField';
@@ -152,10 +153,10 @@ export default function Catalog() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(i * 0.04, 0.3) }}
                 >
-                  <Link
-                    to={`/product/${product.slug}`}
-                    className="card-lift group flex h-full flex-col rounded-3xl bg-secondary/40 overflow-hidden active:scale-[0.98]"
-                  >
+                  <div className="card-lift group relative flex h-full flex-col rounded-3xl bg-secondary/40 overflow-hidden">
+                    {/* Stretched link: the whole card opens the product; only the
+                        Add to cart button (z-[2]) sits above it. */}
+                    <Link to={`/product/${product.slug}`} aria-label={product.name} className="absolute inset-0 z-[1] rounded-3xl" />
                     {/* Tinted image */}
                     <div className="relative aspect-square flex items-center justify-center overflow-hidden rounded-3xl" style={{ background: bg }}>
                       <ProductVialImage
@@ -222,14 +223,11 @@ export default function Catalog() {
                           {product.short_description}
                         </p>
                       )}
-                      {/* View button */}
-                      <div className="mt-3 sm:mt-4">
-                        <span className={`block w-full text-center rounded-full font-bold text-[13px] sm:text-sm py-2.5 sm:py-3 transition-colors ${soldOut || awaitingCoa ? 'bg-secondary text-muted-foreground' : 'bg-foreground text-background group-hover:bg-primary'}`}>
-                          {soldOut ? 'Sold Out' : awaitingCoa ? 'Unavailable' : 'View'}
-                        </span>
+                      <div className="mt-auto pt-3 sm:pt-4">
+                        <QuickAddButton product={product} stock={stock} soldOut={soldOut} awaitingCoa={awaitingCoa} size="sm" />
                       </div>
                     </div>
-                  </Link>
+                  </div>
                 </motion.div>
               );
             })}
