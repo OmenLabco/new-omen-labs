@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { PasswordInput } from '@/components/SiteExtras';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Star, Award, TrendingUp, LogOut, Gift } from 'lucide-react';
@@ -6,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { customerAuth, customerSignup, customerLogin, customerMe, customerVerify, customerResendCode } from '@/lib/customerApi';
 
 function Field({ label, ...props }) {
+  const cls = "w-full h-11 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30";
   return (
     <div>
       <label className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">{label}</label>
-      <input {...props} className="w-full h-11 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+      {props.type === 'password' ? <PasswordInput {...props} className={cls} /> : <input {...props} className={cls} />}
     </div>
   );
 }

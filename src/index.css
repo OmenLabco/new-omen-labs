@@ -172,3 +172,13 @@
 .burger.is-open .bar:nth-child(2){opacity:0;transform:scaleX(.3)}
 .burger.is-open .bar:nth-child(3){transform:translateY(-7px) rotate(-405deg)}
 .burger.is-open .bar::after{opacity:0;transform:translate(-9px,-50%)}
+
+/* Print: just the page content in black on white, without the navbar, footer,
+   floating buttons and popups. (LabelPrint layers its own rules on top.) */
+@media print {
+  nav, footer, [data-noprint], .scroll-progress { display: none !important; }
+  html, body { background: #fff !important; color: #000 !important; }
+  * { box-shadow: none !important; text-shadow: none !important; }
+  .card-lift, table, img { break-inside: avoid; }
+  main { padding-top: 0 !important; }
+}

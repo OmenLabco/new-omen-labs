@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingBag, User } from 'lucide-react';
+import { ShoppingBag, User, Search } from 'lucide-react';
+import SiteSearch from './SiteSearch';
 import { AnimatePresence, motion } from 'framer-motion';
 import OmenLogo from './OmenLogo';
 import { customerAuth, customerMe } from '@/lib/customerApi';
@@ -19,7 +20,20 @@ export default function Navbar({ cartCount = 0, onCartOpen, promo = false }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [me, setMe] = useState(null); // { name, affiliate:{enrolled,code} } or null
+  const [searchOpen, setSearchOpen] = useState(false);
   const location = useLocation();
+
+  // "/" or Cmd/Ctrl+K opens search, unless the visitor is typing in a field.
+  useEffect(() => {
+    const onKey = (e) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+      if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) {
+        e.preventDefault(); setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -70,6 +84,9 @@ export default function Navbar({ cartCount = 0, onCartOpen, promo = false }) {
 
         {/* Right */}
         <div className="flex items-center gap-2">
+          <button onClick={() => setSearchOpen(true)} aria-label="Search" className="p-2.5 rounded-lg hover:bg-secondary transition-colors">
+            <Search className="h-[18px] w-[18px]" />
+          </button>
           <Link to="/account" aria-label="Account" className="p-2.5 rounded-lg hover:bg-secondary transition-colors">
             <User className="h-[18px] w-[18px]" />
           </Link>
@@ -130,6 +147,7 @@ export default function Navbar({ cartCount = 0, onCartOpen, promo = false }) {
           </>
         )}
       </AnimatePresence>
+      <SiteSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </nav>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { PasswordInput } from '@/components/SiteExtras';
 import { motion } from 'framer-motion';
 import {
   Check, Copy, DollarSign, Package, TrendingUp, LogOut,
@@ -71,10 +72,11 @@ function openReceipt({ receiptNo, amount, methodLabel, handle, paidDate, code, n
 }
 
 function Field({ label, ...props }) {
+  const cls = "w-full h-11 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-70";
   return (
     <div>
       <label className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">{label}</label>
-      <input {...props} className="w-full h-11 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-70" />
+      {props.type === 'password' ? <PasswordInput {...props} className={cls} /> : <input {...props} className={cls} />}
     </div>
   );
 }

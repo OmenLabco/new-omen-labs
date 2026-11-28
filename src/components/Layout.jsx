@@ -12,6 +12,7 @@ import SupportWidget from './SupportWidget';
 import EmailCapturePopup from './EmailCapturePopup';
 import SocialProof from './SocialProof';
 import { isBlackFriday } from '@/data/blackFriday';
+import { SkipLink, BackToTop, PageErrorBoundary } from './SiteExtras';
 
 export default function Layout() {
   const location = useLocation();
@@ -129,12 +130,15 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-background">
+      <SkipLink />
       <ScrollProgress />
       <Navbar cartCount={cartItems.reduce((s, i) => s + i.quantity, 0)} onCartOpen={() => { setJustAdded(null); setCartOpen(true); }} promo={promoBar} />
       {/* Same height as the promo bar inside the fixed nav, so no page content hides under it. */}
       {promoBar && <div className="h-9" aria-hidden="true" />}
-      <main>
-        <Outlet context={{ cartItems, loadCart, openCart }} />
+      <main id="main" tabIndex={-1} className="outline-none">
+        <PageErrorBoundary key={location.pathname}>
+          <Outlet context={{ cartItems, loadCart, openCart }} />
+        </PageErrorBoundary>
       </main>
       <Footer />
       <CartDock
@@ -145,9 +149,13 @@ export default function Layout() {
         onRemove={handleRemove}
         justAdded={justAdded}
       />
-      <SupportWidget />
-      <EmailCapturePopup />
-      <SocialProof />
+      {/* Floating UI: left off printed pages (see @media print in index.css). */}
+      <div data-noprint>
+        <BackToTop hideOnMobile={location.pathname.startsWith('/product/')} />
+        <SupportWidget />
+        <EmailCapturePopup />
+        <SocialProof />
+      </div>
     </div>
   );
 }
