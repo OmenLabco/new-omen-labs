@@ -34,6 +34,38 @@ export function VialStack({ image, count = 1, size = 64 }) {
   );
 }
 
+// All ten vials of a kit standing in an open box: a back row of five sits a
+// little higher and dimmer behind the front row, so it reads as a 2 x 5 tray
+// rather than a lineup. Uses the neutral-glass cutout of the selected dose.
+export function KitTray({ image, width = 140 }) {
+  const cut = neutralCutoutFor(image) || image;
+  const vw = width / 4.3;            // one front-row vial's width
+  const vh = vw * 1.6;               // cutouts are ~5:8
+  const back = vh * 0.4;             // how far up the back row sits
+  const row = (scale, dy, dim, z, shift) => {
+    const w = vw * scale, step = (width - vw) / 4;
+    return Array.from({ length: 5 }).map((_, i) => (
+      <img
+        key={`${z}-${i}`} src={cut} alt="" loading="lazy"
+        className="absolute object-contain"
+        style={{
+          left: shift + i * step, bottom: dy, width: w, height: vh * scale, zIndex: z,
+          filter: `brightness(${dim}) drop-shadow(0 6px 8px rgba(0,0,0,.5))`,
+        }}
+      />
+    ));
+  };
+  return (
+    <div className="relative shrink-0" style={{ width, height: vh + back + 8 }}>
+      {/* the open box the vials stand in */}
+      <div className="absolute -inset-x-2 bottom-0 rounded-2xl bg-gradient-to-b from-white/[0.12] to-white/[0.02] ring-1 ring-white/10" style={{ height: vh * 0.62 }} />
+      {/* back row staggered half a vial so all ten show, like a real 2 x 5 tray */}
+      {row(0.84, back, 0.7, 1, vw * 0.48)}
+      {row(1, 6, 1, 2, 0)}
+    </div>
+  );
+}
+
 export default function ProductBuyPanel({ product, variants, variantIdx, onVariant, vStatus, unavailable, onAdd }) {
   const [qty, setQty] = useState(1);
   const variant = variants[Math.min(variantIdx, variants.length - 1)] || {};
@@ -111,22 +143,26 @@ export default function ProductBuyPanel({ product, variants, variantIdx, onVaria
 
           {/* Kit of 10 */}
           {peptide && (
-            <button onClick={() => add(kitQty)} className="w-full flex items-center gap-4 rounded-2xl bg-[#0a0e1a] text-white p-4 mb-5 text-left hover:brightness-125 transition active:scale-[0.99]">
-              <div className="h-16 w-16 shrink-0 rounded-xl bg-white/[0.06] grid place-items-center overflow-hidden">
-                <VialStack image={image} count={5} size={44} />
+            <button onClick={() => add(kitQty)} className="group relative w-full overflow-hidden flex items-center gap-4 sm:gap-5 rounded-2xl bg-[#0a0e1a] text-white px-4 sm:px-5 py-4 mb-5 text-left transition hover:shadow-xl hover:shadow-primary/10 active:scale-[0.99]">
+              {/* soft blue light behind the tray */}
+              <div className="pointer-events-none absolute -left-10 top-1/2 -translate-y-1/2 h-40 w-56 rounded-full bg-primary/25 blur-3xl" />
+              <div className="relative transition-transform duration-500 group-hover:-translate-y-0.5">
+                <KitTray image={image} width={132} />
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-lg font-bold leading-tight">Kit of 10</p>
-                <span className="inline-block whitespace-nowrap mt-1 rounded-full bg-white text-[#0a0e1a] font-mono text-[10px] font-bold uppercase tracking-[0.15em] px-2.5 py-0.5">
-                  {bf ? '60% off' : 'Special offer'}
-                </span>
-                <p className="text-[12px] text-white/60 mt-1">10 vials · ${(kitTotal / kitQty).toFixed(2)} / vial{bf ? ' · or mix 5 + 5' : ''}</p>
+              <div className="relative flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-lg font-bold leading-tight">Kit of 10</p>
+                  <span className="whitespace-nowrap rounded-full bg-white text-[#0a0e1a] font-mono text-[10px] font-bold uppercase tracking-[0.15em] px-2 py-0.5">
+                    {bf ? '60% off' : kitSave > 0 ? `Save ${kitSave}%` : 'Special offer'}
+                  </span>
+                </div>
+                <p className="text-[12px] text-white/60 mt-1">${(kitTotal / kitQty).toFixed(2)} / vial{bf ? ' · or mix 5 + 5' : ''}</p>
+                <div className="mt-2 flex items-baseline gap-2">
+                  <p className="text-xl font-extrabold">${kitTotal.toFixed(2)}</p>
+                  {kitSave > 0 && <p className="text-[12px] text-white/45 line-through">${(kitQty * unit).toFixed(2)}</p>}
+                </div>
               </div>
-              <div className="text-right shrink-0">
-                <p className="text-xl font-extrabold">${kitTotal.toFixed(2)}</p>
-                {kitSave > 0 && <p className="text-[12px] text-white/50 line-through">${(kitQty * unit).toFixed(2)}</p>}
-              </div>
-              <span className="h-10 w-10 shrink-0 grid place-items-center rounded-full bg-white text-[#0a0e1a] text-xl font-semibold">+</span>
+              <span className="relative h-10 w-10 shrink-0 grid place-items-center rounded-full bg-white text-[#0a0e1a] text-xl font-semibold transition-colors group-hover:bg-primary group-hover:text-white">+</span>
             </button>
           )}
         </>
