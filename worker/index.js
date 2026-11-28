@@ -1,5 +1,5 @@
 import { handleOrder, orderStatus } from './order.js';
-import { listOrders, updateOrder, adminLogin, adminVerify2fa, adminResend2fa, listAffiliates, listCustomers, setMembership, adjustPoints, sendCreditEmail, deleteCustomer, zelleSetup, cryptoCheck, deleteOrder, profitCosts, listPayouts, updatePayout, createOrder } from './admin.js';
+import { listOrders, updateOrder, adminLogin, adminVerify2fa, adminResend2fa, listAffiliates, listCustomers, setMembership, adjustPoints, sendCreditEmail, deleteCustomer, zelleSetup, cryptoCheck, deleteOrder, profitCosts, listPayouts, updatePayout, createOrder, setAffiliatePartner } from './admin.js';
 import { receiptImage, creditImage } from './receiptImage.js';
 import { verifyOrder } from './token.js';
 import { loginAffiliate, affiliateStats, validateCode, requestPayout } from './affiliate.js';
@@ -358,7 +358,7 @@ async function route(request, env, url, pathname, method) {
       return requestPayout(request, env);
     }
     if (pathname === '/api/affiliate/validate') {
-      if (method !== 'GET') return new Response('Method Not Allowed', { status: 405 });
+      if (method !== 'GET' && method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
       return validateCode(request, env);
     }
 
@@ -381,6 +381,10 @@ async function route(request, env, url, pathname, method) {
     if (pathname === '/api/admin/resend-2fa') {
       if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
       return adminResend2fa(request, env);
+    }
+    if (pathname === '/api/admin/affiliates/partner') {
+      if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+      return setAffiliatePartner(request, env);
     }
     if (pathname === '/api/admin/affiliates') {
       if (method !== 'GET') return new Response('Method Not Allowed', { status: 405 });

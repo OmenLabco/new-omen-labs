@@ -43,7 +43,7 @@ async function affiliateInfoForEmail(env, email) {
   // Sales tracked on the commission base (subtotal) so it reconciles with commission.
   const totalSales = orders.reduce((s, o) => s + Number(o.subtotal != null ? o.subtotal : (o.total || 0)), 0);
   const totalCommission = orders.reduce((s, o) => s + Number(o.commission || 0), 0);
-  const tier = commissionTier(orders.length);
+  const tier = commissionTier(orders.length, !!aff.partner);
   const next = tier.name === 'Silver' ? { name: 'Gold', at: 10 } : tier.name === 'Gold' ? { name: 'Platinum', at: 30 } : null;
   return {
     enrolled: true,

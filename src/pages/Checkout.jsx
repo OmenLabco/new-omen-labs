@@ -320,26 +320,44 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const who = { email: form.email, phone: form.phone, address: form.address, zip: form.zip };
+  const codeMessage = (res) => (res.valid
+    ? `Code ${res.code} applied — ${res.discountPct}% off${res.newCustomer ? ' (new customer)' : res.promo ? '' : ' (returning customer)'}!`
+    : res.reason === 'first_order_only'
+      ? 'That code is for first orders only, and an earlier order matches this email, phone or address.'
+      : 'That code is not valid.');
+
   const applyCode = async (raw) => {
     const code = (raw ?? affInput).trim();
     if (!code) return;
     setAffChecking(true);
     setAffMsg('');
     try {
-      const res = await validateAffiliateCode(code, form.email);
-      if (res.valid) {
-        setAffiliate(res);
-        setAffMsg(`Code ${res.code} applied — ${res.discountPct}% off${res.newCustomer ? ' (new customer)' : ''}!`);
-      } else {
-        setAffiliate(null);
-        setAffMsg('That code is not valid.');
-      }
+      const res = await validateAffiliateCode(code, who);
+      setAffiliate(res.valid ? res : null);
+      setAffMsg(codeMessage(res));
     } catch {
       setAffMsg('Could not check code. Try again.');
     } finally {
       setAffChecking(false);
     }
   };
+
+  // The first-order rate depends on the email, phone and address, which are
+  // often typed after the code. Re-check once they settle so the total shown
+  // is the total charged (the server prices it the same way).
+  const appliedCode = affiliate?.code;
+  useEffect(() => {
+    if (!appliedCode) return;
+    const t = setTimeout(() => {
+      validateAffiliateCode(appliedCode, who).then((res) => {
+        setAffiliate(res.valid ? res : null);
+        setAffMsg(codeMessage(res));
+      }).catch(() => {});
+    }, 900);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedCode, form.email, form.phone, form.address, form.zip]);
 
   const removeCode = () => { setAffiliate(null); setAffMsg(''); setAffInput(''); };
 

@@ -128,6 +128,22 @@ export async function listOrders(request, env) {
   return json({ orders });
 }
 
+// POST /api/admin/affiliates/partner {code, partner} — owner only. A partner
+// (an invited creator) earns Gold's 10% from their first sale. Only future
+// orders use the new rate; commission already recorded on orders stays as is.
+export async function setAffiliatePartner(request, env) {
+  if ((await authorized(request, env)) !== 'admin') return json({ error: 'Only the owner account can change commission rates.' }, 403);
+  if (!env.DB) return json({ error: 'Database unavailable.' }, 500);
+  await ensureAffiliateSchema(env);
+  let b = {};
+  try { b = await request.json(); } catch {}
+  const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+  if (!code) return json({ error: 'Missing affiliate code.' }, 400);
+  const r = await env.DB.prepare('UPDATE affiliates SET partner = ? WHERE code = ?').bind(b.partner ? 1 : 0, code).run();
+  if (!r.meta || !r.meta.changes) return json({ error: 'No affiliate with that code.' }, 404);
+  return json({ ok: true, code, partner: !!b.partner });
+}
+
 // GET /api/admin/affiliates — list affiliates with their sales + commission totals
 export async function listAffiliates(request, env) {
   if (!(await authorized(request, env))) return json({ error: 'Unauthorized' }, 401);
@@ -135,13 +151,13 @@ export async function listAffiliates(request, env) {
   await ensureAffiliateSchema(env);
 
   const { results } = await env.DB.prepare(
-    `SELECT a.code, a.name, a.email, a.created_date, a.marketing_opt_in, a.payout_method, a.payout_handle,
+    `SELECT a.code, a.name, a.email, a.created_date, a.marketing_opt_in, a.payout_method, a.payout_handle, a.partner,
             COUNT(o.id) AS order_count,
             COALESCE(SUM(COALESCE(o.subtotal, o.total)), 0) AS total_sales,
             COALESCE(SUM(o.commission), 0) AS total_commission
      FROM affiliates a
      LEFT JOIN orders o ON o.affiliate_code = a.code
-     GROUP BY a.code, a.name, a.email, a.created_date, a.marketing_opt_in, a.payout_method, a.payout_handle
+     GROUP BY a.code, a.name, a.email, a.created_date, a.marketing_opt_in, a.payout_method, a.payout_handle, a.partner
      ORDER BY total_commission DESC`
   ).all();
 
@@ -160,6 +176,7 @@ export async function listAffiliates(request, env) {
     return {
       ...a,
       marketing_opt_in: !!a.marketing_opt_in,
+      partner: !!a.partner,
       paid_out: +paid.toFixed(2),
       pending_payout: +pending.toFixed(2),
       owed: +Math.max(0, Number(a.total_commission || 0) - paid - pending).toFixed(2),

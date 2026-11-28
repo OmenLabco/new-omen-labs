@@ -239,13 +239,14 @@ export async function processOrder(body, env, opts = {}) {
   const affiliate = (affiliate_code && !bfActive) ? await getAffiliateByCode(env, affiliate_code) : null;
   const affCode = affiliate ? affiliate.code : null;
   // New customers get 20% off; returning customers get 10%
-  const newCustomer = affiliate ? await isNewCustomer(env, customer.email) : false;
+  const who = { email: customer.email, phone: customer.phone, address: customer.address, zip: customer.zip };
+  const newCustomer = affiliate ? await isNewCustomer(env, who) : false;
   const custDiscountRate = newCustomer ? NEW_CUSTOMER_DISCOUNT : RETURNING_CUSTOMER_DISCOUNT;
   // A bundle is EXCLUSIVE with the affiliate customer-discount: when a bundle is
   // present we suppress the affiliate % (the code still tracks + earns commission).
   const affiliateDiscount = (affiliate && !hasBundle) ? +(postBundle * custDiscountRate).toFixed(2) : 0;
   // Tiered commission — computed on the POST-BUNDLE amount.
-  const tier = affiliate ? commissionTier(await affiliateSalesCount(env, affiliate.code)) : null;
+  const tier = affiliate ? commissionTier(await affiliateSalesCount(env, affiliate.code), !!affiliate.partner) : null;
   const commission = affiliate ? +(postBundle * tier.rate).toFixed(2) : 0;
 
   // Flat promo code (e.g. WELCOME10) — only when the code isn't an affiliate.
@@ -254,7 +255,7 @@ export async function processOrder(body, env, opts = {}) {
   let promoDiscount = 0;
   if (!affiliate && affiliate_code && !bfActive) {
     const promo = await getPromo(env, affiliate_code);
-    if (promo && promoUsable(promo) && (!promo.firstOrderOnly || await isNewCustomer(env, customer.email))) {
+    if (promo && promoUsable(promo) && (!promo.firstOrderOnly || await isNewCustomer(env, who))) {
       promoCode = promo.code;
       promoDiscount = +(postBundle * (promo.pct / 100)).toFixed(2);
     }

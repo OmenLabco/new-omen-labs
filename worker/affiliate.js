@@ -5,15 +5,18 @@
 //   ADMIN_PASSWORD - signs sessions; pepper for legacy (pre-PBKDF2) hashes
 
 import { getPromo, promoUsable } from './promos.js';
+import { isNewCustomer } from './firstOrder.js';
 import { hashPassword, checkPassword, decodeCredentials, issueUserSession, readUserSession, sessionMatches } from './auth.js';
 
 export const NEW_CUSTOMER_DISCOUNT = 0.20;       // 20% off for first-time customers
 export const RETURNING_CUSTOMER_DISCOUNT = 0.10; // 10% off for returning customers
 
-// Commission tiers based on the affiliate's number of attributed sales
-export function commissionTier(salesCount = 0) {
-  if (salesCount >= 30) return { name: 'Platinum', rate: 0.17, min: 30 };
-  if (salesCount >= 10) return { name: 'Gold', rate: 0.10, min: 10 };
+// Commission tiers based on the affiliate's number of attributed sales.
+// partner = an invited creator (set by the owner in Admin → Affiliates): they
+// start at Gold's 10% from their first sale instead of working up from Silver.
+export function commissionTier(salesCount = 0, partner = false) {
+  if (salesCount >= 30) return { name: 'Platinum', rate: 0.15, min: 30 };
+  if (salesCount >= 10 || partner) return { name: 'Gold', rate: 0.10, min: 10 };
   return { name: 'Silver', rate: 0.05, min: 0 };
 }
 
@@ -23,11 +26,7 @@ export async function affiliateSalesCount(env, code) {
   return row ? Number(row.n) : 0;
 }
 
-export async function isNewCustomer(env, email) {
-  if (!env.DB || !email) return true;
-  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM orders WHERE LOWER(customer_email) = ?').bind(email.toLowerCase()).first();
-  return !row || Number(row.n) === 0;
-}
+export { isNewCustomer };
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -47,7 +46,7 @@ export const PAYOUT_METHODS = {
 let affSchemaReady = false;
 export async function ensureAffiliateSchema(env) {
   if (affSchemaReady || !env.DB) return;
-  for (const col of ['marketing_opt_in INTEGER DEFAULT 0', 'payout_method TEXT', 'payout_handle TEXT']) {
+  for (const col of ['marketing_opt_in INTEGER DEFAULT 0', 'payout_method TEXT', 'payout_handle TEXT', 'partner INTEGER DEFAULT 0']) {
     try { await env.DB.prepare(`ALTER TABLE affiliates ADD COLUMN ${col}`).run(); } catch {}
   }
   await env.DB.prepare(
@@ -147,7 +146,7 @@ export async function affiliateStats(request, env) {
   const totalSales = orders.reduce((s, o) => s + Number(o.subtotal != null ? o.subtotal : (o.total || 0)), 0);
   const totalCommission = orders.reduce((s, o) => s + Number(o.commission || 0), 0);
 
-  const tier = commissionTier(orders.length);
+  const tier = commissionTier(orders.length, !!aff.partner);
   const nextTier = tier.name === 'Silver' ? { name: 'Gold', at: 10 } : tier.name === 'Gold' ? { name: 'Platinum', at: 30 } : null;
 
   const ps = await payoutSummary(env, aff.code, totalCommission);
@@ -204,24 +203,32 @@ export async function requestPayout(request, env) {
   return json({ ok: true, amount, method, handle });
 }
 
-// GET /api/affiliate/validate?code=XXX&email=YYY  (public — used by checkout)
+// POST /api/affiliate/validate {code, email, phone, address, zip}  (public — checkout)
+// GET ?code=&email= still works for old cached pages. Contact details go in the
+// body, not the URL, so they don't land in logs.
 export async function validateCode(request, env) {
-  const url = new URL(request.url);
-  const code = normCode(url.searchParams.get('code') || '');
-  const email = (url.searchParams.get('email') || '').trim();
+  let p = {};
+  if (request.method === 'POST') { try { p = await request.json(); } catch {} }
+  else { const u = new URL(request.url); p = { code: u.searchParams.get('code'), email: u.searchParams.get('email') }; }
+  const code = normCode(p.code || '');
+  const email = String(p.email || '').trim();
+  const who = { email, phone: p.phone, address: p.address, zip: p.zip };
+  const known = !!(email || p.phone || (p.address && p.zip));
   const aff = await getAffiliateByCode(env, code);
   if (!aff) {
     // Not an affiliate code — check flat promo codes (WELCOME10, admin-created…).
     const promo = await getPromo(env, code);
     if (promo && promoUsable(promo)) {
-      const isNew = email ? await isNewCustomer(env, email) : true;
-      if (promo.firstOrderOnly && email && !isNew) return json({ valid: false, reason: 'first_order_only' });
+      const isNew = known ? await isNewCustomer(env, who) : true;
+      if (promo.firstOrderOnly && !isNew) return json({ valid: false, reason: 'first_order_only' });
       return json({ valid: true, code: promo.code, discountPct: promo.pct, promo: true });
     }
     return json({ valid: false });
   }
-  // If we know the customer's email, return the exact rate; otherwise assume new (20%).
-  const isNew = email ? await isNewCustomer(env, email) : true;
+  // With contact details, return the exact rate; otherwise assume new (20%).
+  // Checkout re-asks as the details are filled in, and the order is priced by
+  // the same check server-side regardless.
+  const isNew = known ? await isNewCustomer(env, who) : true;
   const rate = isNew ? NEW_CUSTOMER_DISCOUNT : RETURNING_CUSTOMER_DISCOUNT;
   return json({ valid: true, code: aff.code, newCustomer: isNew, discountPct: Math.round(rate * 100) });
 }

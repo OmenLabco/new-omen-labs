@@ -122,7 +122,7 @@ export default function Navbar({ cartCount = 0, onCartOpen, promo = false }) {
               </Link>
 
               <Link to="/affiliates" className="flex items-center justify-between mt-1 px-3.5 py-3 rounded-xl text-[14px] font-extrabold bg-white text-[#0a0a0b] hover:bg-white/90 transition-colors">
-                {isAffiliate ? 'Affiliate Dashboard' : 'Become an Affiliate — Earn 17%'}
+                {isAffiliate ? 'Affiliate Dashboard' : 'Become an Affiliate — Earn 15%'}
                 <span className="font-mono text-[12px] text-[#0a0a0b]">✦</span>
               </Link>
 

@@ -32,9 +32,14 @@ export async function affiliateStats() {
   return resp.json();
 }
 
-export async function validateAffiliateCode(code, email = '') {
-  const q = `code=${encodeURIComponent(code)}${email ? `&email=${encodeURIComponent(email)}` : ''}`;
-  const resp = await fetch(`/api/affiliate/validate?${q}`);
+// who: { email, phone, address, zip } — the first-order discount is matched on
+// all of them server-side, so the price shown matches what checkout charges.
+export async function validateAffiliateCode(code, who = {}) {
+  const resp = await fetch('/api/affiliate/validate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, email: who.email || '', phone: who.phone || '', address: who.address || '', zip: who.zip || '' }),
+  });
   if (!resp.ok) return { valid: false };
   return resp.json();
 }

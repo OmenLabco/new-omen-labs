@@ -9,7 +9,7 @@ import LiveView from '@/components/admin/LiveView';
 import StockView from '@/components/admin/StockView';
 import PromosView from '@/components/admin/PromosView';
 import NewOrderForm from '@/components/admin/NewOrderForm';
-import { adminAuth, adminLogin, adminVerify2fa, adminResend2fa, fetchOrders, fetchAffiliates, fetchCustomers, setCustomerMembership, deleteCustomer, fetchZelleSetup, runCryptoCheck, deleteOrder, fetchPayouts, markPayout, fetchSubscribers, fetchStock, fetchFunnel, fetchReturning, adjustCustomerPoints, sendCreditEmail, fetchTraffic, fetchEmails, fetchCampaign, sendCampaignTest, sendCampaignBatch } from '@/lib/adminApi';
+import { adminAuth, adminLogin, adminVerify2fa, adminResend2fa, fetchOrders, fetchAffiliates, setAffiliatePartner, fetchCustomers, setCustomerMembership, deleteCustomer, fetchZelleSetup, runCryptoCheck, deleteOrder, fetchPayouts, markPayout, fetchSubscribers, fetchStock, fetchFunnel, fetchReturning, adjustCustomerPoints, sendCreditEmail, fetchTraffic, fetchEmails, fetchCampaign, sendCampaignTest, sendCampaignBatch } from '@/lib/adminApi';
 import { CRYPTO_WALLETS } from '@/data/cryptoWallets';
 
 // Build a CSV and trigger a client-side download.
@@ -654,7 +654,14 @@ function AffiliatesView({ onLogout, privacy }) {
   if (error) return <p className="text-destructive text-sm">{error}</p>;
   if (affiliates.length === 0) return <div className="text-center py-16 text-muted-foreground text-sm">No affiliates yet.</div>;
 
-  const tierOf = (n) => (n >= 30 ? 'Platinum' : n >= 10 ? 'Gold' : 'Silver');
+  // Mirrors commissionTier() in worker/affiliate.js.
+  const tierOf = (a) => (a.order_count >= 30 ? 'Platinum · 15%' : a.order_count >= 10 || a.partner ? 'Gold · 10%' : 'Silver · 5%');
+  const isOwner = adminAuth.role() === 'admin';
+  const togglePartner = async (a) => {
+    setBusy(a.code);
+    try { await setAffiliatePartner(a.code, !a.partner); await load(); }
+    catch (e) { e.message === 'unauthorized' ? onLogout() : setError(e.message); } finally { setBusy(0); }
+  };
   const pending = payouts.filter((p) => p.status === 'requested');
   const paidReceipts = payouts.filter((p) => p.status === 'paid');
   const totalPaid = paidReceipts.reduce((s, p) => s + Number(p.amount || 0), 0);
@@ -718,7 +725,8 @@ function AffiliatesView({ onLogout, privacy }) {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-mono font-semibold text-sm">{a.code}</span>
-                <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">{tierOf(a.order_count)}</span>
+                <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">{tierOf(a)}</span>
+                {a.partner && <span title="Invited creator: 10% from the first sale" className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600">Partner</span>}
                 {a.marketing_opt_in && <span title="Opted into email promotions" className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-500">Promos</span>}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5 truncate">{a.name} · <Mask on={privacy}>{a.email}</Mask></p>
@@ -727,6 +735,12 @@ function AffiliatesView({ onLogout, privacy }) {
             <div className="text-right shrink-0">
               <p className="font-mono text-sm font-semibold text-emerald-500">${Number(a.total_commission || 0).toFixed(2)}</p>
               <p className="text-xs text-muted-foreground">{a.order_count} sales · ${Number(a.total_sales || 0).toFixed(2)}</p>
+              {isOwner && a.order_count < 10 && (
+                <button type="button" onClick={() => togglePartner(a)} disabled={busy === a.code}
+                  className="mt-1 text-[11px] font-semibold text-primary hover:underline disabled:opacity-50">
+                  {busy === a.code ? '…' : a.partner ? 'Remove partner rate' : 'Make partner (10% now)'}
+                </button>
+              )}
             </div>
           </div>
         ))}

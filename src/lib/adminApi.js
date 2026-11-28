@@ -115,6 +115,16 @@ export async function fetchOrders() {
   return data.orders || [];
 }
 
+export async function setAffiliatePartner(code, partner) {
+  const resp = await fetch('/api/admin/affiliates/partner', {
+    method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ code, partner }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (resp.status === 401) { adminAuth.clear(); throw new Error('unauthorized'); }
+  if (!resp.ok) throw new Error(data.error || 'Could not update the affiliate.');
+  return data;
+}
+
 export async function fetchAffiliates() {
   const resp = await fetch('/api/admin/affiliates', { headers: headers() });
   if (resp.status === 401) {

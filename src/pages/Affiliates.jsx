@@ -97,7 +97,7 @@ function EnrollPanel({ email, onEnrolled, onSwitch }) {
       </div>
       <h1 className="text-3xl font-bold tracking-tight text-center mb-3">Activate your affiliate code</h1>
       <p className="text-sm text-muted-foreground text-center mb-8 leading-relaxed">
-        You're signed in — just pick your code to start earning. New customers you refer get 20% off, you earn up to 17%.
+        You're signed in — just pick your code to start earning. New customers you refer get 20% off, you earn up to 15%.
       </p>
       <form onSubmit={submit} className="space-y-4 p-6 rounded-2xl border border-border bg-card">
         <div>
@@ -191,7 +191,7 @@ const STEPS = [
 ];
 
 const PERKS = [
-  { icon: TrendingUp, title: 'Up to 17% commission', desc: 'Tiered rewards that grow as you sell more.' },
+  { icon: TrendingUp, title: 'Up to 15% commission', desc: 'Tiered rewards that grow as you sell more.' },
   { icon: Tag, title: '20% off for your audience', desc: 'New customers save 20% on their first order (10% after).' },
   { icon: BarChart3, title: 'Real-time dashboard', desc: 'Track clicks, orders, and earnings live.' },
   { icon: Zap, title: 'Custom code', desc: 'Pick your own memorable, on-brand code.' },
@@ -202,7 +202,7 @@ const PERKS = [
 const TIERS = [
   { name: 'Silver', rate: '5%', req: 'Start here', highlight: false, card: 'from-slate-100 to-slate-200/70 border-slate-300/70', ink: 'text-slate-600' },
   { name: 'Gold', rate: '10%', req: '10+ sales', highlight: true, card: 'from-amber-50 to-amber-200/60 border-amber-300/70', ink: 'text-amber-600' },
-  { name: 'Platinum', rate: '17%', req: '30+ sales', highlight: false, card: 'from-violet-100 to-blue-100 border-violet-300/70', ink: 'text-violet-600' },
+  { name: 'Platinum', rate: '15%', req: '30+ sales', highlight: false, card: 'from-violet-100 to-blue-100 border-violet-300/70', ink: 'text-violet-600' },
 ];
 
 // Rotating accent colours for icon tiles, so sections aren't all one blue.
@@ -220,7 +220,7 @@ const FAQS = [
   { q: 'Do I need a separate affiliate account?', a: 'No. Your affiliate program uses the same login as your Omen Labs website account — one email, one password for both.' },
   { q: 'How do I earn commission?', a: 'Every time someone orders using your code, you earn a percentage of that order. Your rate increases as you reach higher tiers.' },
   { q: 'What do my customers get?', a: 'New customers get 20% off their first order, and 10% off afterward — a great incentive to use your code.' },
-  { q: 'How do tiers work?', a: 'You start at Silver (5%). After 10 sales you reach Gold (10%), and after 30 sales you reach Platinum (17%).' },
+  { q: 'How do tiers work?', a: 'You start at Silver (5%). After 10 sales you reach Gold (10%), and after 30 sales you reach Platinum (15%).' },
   { q: 'How do I get paid?', a: 'From your dashboard, hit “Request payout” and choose CashApp, PayPal, Zelle, or crypto (USDT on Solana). We send your commission to the details you provide.' },
 ];
 
@@ -238,7 +238,7 @@ function Landing({ onAuthed, join }) {
             <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
             <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">Affiliate Program</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-5">Earn up to <span className="text-primary">17%</span> on every sale</h1>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-5">Earn up to <span className="text-primary">15%</span> on every sale</h1>
           <p className="text-base text-muted-foreground leading-relaxed mb-8">
             Partner with Omen Labs. Share your custom code, give your audience 20% off their first order, and earn growing
             commission on every purchase.
@@ -248,7 +248,7 @@ function Landing({ onAuthed, join }) {
           </button>
         </div>
         <div className="relative grid grid-cols-3 gap-3 sm:gap-4 mt-12 max-w-3xl mx-auto">
-          {[{ v: '17%', l: 'Top commission' }, { v: '20%', l: 'Off for new customers' }, { v: '$0', l: 'Cost to join' }].map((st) => (
+          {[{ v: '15%', l: 'Top commission' }, { v: '20%', l: 'Off for new customers' }, { v: '$0', l: 'Cost to join' }].map((st) => (
             <div key={st.l} className="text-center p-4 sm:p-5 rounded-2xl border border-border bg-card/80 backdrop-blur">
               <p className="text-3xl md:text-4xl font-bold text-primary">{st.v}</p>
               <p className="text-[11px] sm:text-xs text-muted-foreground mt-1">{st.l}</p>
