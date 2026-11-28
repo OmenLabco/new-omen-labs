@@ -24,11 +24,11 @@ export function stockStatus(count) {
 }
 
 // Sign up to be emailed when a sold-out dose is restocked.
-export async function notifyRestock({ sku, email, product_name, slug }) {
+export async function notifyRestock({ sku, email, product_name, slug, hp = '' }) {
   const resp = await fetch('/api/restock-notify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sku, email, product_name, slug }),
+    body: JSON.stringify({ sku, email, product_name, slug, omn_hpt: hp }),
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) throw new Error(data.error || 'Could not sign you up — try again.');

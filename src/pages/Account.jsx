@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import HoneypotField, { hpValue } from '@/components/HoneypotField';
 import { PasswordInput } from '@/components/SiteExtras';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -31,7 +32,7 @@ function AuthForms({ onAuthed }) {
     e.preventDefault();
     setError(''); setBusy(true);
     try {
-      const payload = { ...form, remember };
+      const payload = { ...form, remember, omn_hpt: hpValue(e) };
       if (mode === 'signup') {
         const res = await customerSignup(payload);
         if (res.verify) setVerifyStep({ email: form.email, password: form.password });
@@ -120,7 +121,8 @@ function AuthForms({ onAuthed }) {
         ))}
       </div>
 
-      <form onSubmit={submit} className="space-y-4 p-6 rounded-2xl border border-border bg-card">
+      <form onSubmit={submit} className="relative space-y-4 p-6 rounded-2xl border border-border bg-card">
+        <HoneypotField />
         {mode === 'signup' && <Field label="Full name" required value={form.name || ''} onChange={set('name')} />}
         {mode === 'signup' && (
           <label className="block">

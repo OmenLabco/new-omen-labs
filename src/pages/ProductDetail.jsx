@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import HoneypotField, { hpValue } from '@/components/HoneypotField';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Shield, FileCheck, Thermometer, Plus, Minus, Check, Tag, Gift } from 'lucide-react';
@@ -51,7 +52,7 @@ export default function ProductDetail() {
   const handleNotify = async (e) => {
     e.preventDefault(); setNotifyErr(''); setNotifyBusy(true);
     try {
-      await notifyRestock({ sku: `${product.id}_${variant.dose}`, email: notifyEmail, product_name: `${product.name} ${variant.dose}`, slug: product.slug });
+      await notifyRestock({ sku: `${product.id}_${variant.dose}`, email: notifyEmail, product_name: `${product.name} ${variant.dose}`, slug: product.slug, hp: hpValue(e) });
       setNotifyDone(true);
     } catch (err) { setNotifyErr(err.message); } finally { setNotifyBusy(false); }
   };
@@ -165,7 +166,8 @@ export default function ProductDetail() {
                   {notifyDone ? (
                     <p className="text-sm text-emerald-600 flex items-center gap-2"><Check className="h-4 w-4 shrink-0" /> You're on the list — we'll email you the moment it's available.</p>
                   ) : (
-                    <form onSubmit={handleNotify}>
+                    <form onSubmit={handleNotify} className="relative">
+                      <HoneypotField />
                       <p className="text-sm font-medium mb-2">{awaitingCoa ? 'Notify me when it’s available' : 'Notify me when it’s back in stock'}</p>
                       <div className="flex gap-2">
                         <input type="email" required value={notifyEmail} onChange={(e) => setNotifyEmail(e.target.value)} placeholder="you@email.com"

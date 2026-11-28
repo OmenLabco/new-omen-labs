@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import HoneypotField, { hpValue } from '@/components/HoneypotField';
 import { PasswordInput } from '@/components/SiteExtras';
 import { motion } from 'framer-motion';
 import {
@@ -142,7 +143,7 @@ function CustomerAuthForms({ onAuthed }) {
   const submit = async (e) => {
     e.preventDefault(); setError(''); setBusy(true);
     try {
-      const payload = { ...form, remember };
+      const payload = { ...form, remember, omn_hpt: hpValue(e) };
       mode === 'signup' ? await customerSignup(payload) : await customerLogin(payload);
       onAuthed();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
@@ -159,7 +160,8 @@ function CustomerAuthForms({ onAuthed }) {
           </button>
         ))}
       </div>
-      <form onSubmit={submit} className="space-y-4 p-6 rounded-2xl border border-border bg-card">
+      <form onSubmit={submit} className="relative space-y-4 p-6 rounded-2xl border border-border bg-card">
+        <HoneypotField />
         {mode === 'signup' && <Field label="Full name" required value={form.name || ''} onChange={set('name')} />}
         {mode === 'signup' && (
           <div>

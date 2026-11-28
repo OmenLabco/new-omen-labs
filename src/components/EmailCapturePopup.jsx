@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import HoneypotField, { hpValue } from '@/components/HoneypotField';
 import { useLocation } from 'react-router-dom';
 import { X, Check, Copy, Tag } from 'lucide-react';
 import { subscribe } from '@/lib/subscribeApi';
@@ -24,7 +25,7 @@ export default function EmailCapturePopup() {
   const close = () => { setShow(false); localStorage.setItem(SEEN, '1'); };
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
-    try { await subscribe(email, 'popup'); setDone(true); localStorage.setItem(SEEN, '1'); }
+    try { await subscribe(email, 'popup', hpValue(e)); setDone(true); localStorage.setItem(SEEN, '1'); }
     catch (e2) { setErr(e2.message); } finally { setBusy(false); }
   };
   const copy = () => { navigator.clipboard?.writeText('WELCOME10'); setCopied(true); setTimeout(() => setCopied(false), 1500); };
@@ -52,7 +53,8 @@ export default function EmailCapturePopup() {
 
       <div className="p-5">
         {!done ? (
-          <form onSubmit={submit}>
+          <form onSubmit={submit} className="relative">
+            <HoneypotField />
             <p className="text-sm text-muted-foreground mb-3 leading-relaxed">Join the list for lab drops, restocks &amp; a code for <span className="font-semibold text-foreground">10% off</span> your first order.</p>
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com"
               className="w-full h-11 px-3 rounded-lg border border-border bg-background text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-primary/30" />

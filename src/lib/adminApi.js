@@ -211,6 +211,23 @@ export async function fetchEmails() {
   return resp.json();
 }
 
+export async function fetchSecurity() {
+  const resp = await fetch('/api/admin/security', { headers: headers() });
+  if (resp.status === 401) { adminAuth.clear(); throw new Error('unauthorized'); }
+  if (!resp.ok) throw new Error('Failed to load security events.');
+  return resp.json();
+}
+
+export async function unbanIp(ip) {
+  const resp = await fetch('/api/admin/security/unban', {
+    method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ip }),
+  });
+  if (resp.status === 401) { adminAuth.clear(); throw new Error('unauthorized'); }
+  const d = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(d.error || 'Could not unban that IP.');
+  return d;
+}
+
 export async function fetchStock() {
   const resp = await fetch('/api/admin/stock', { headers: headers() });
   if (resp.status === 401) { adminAuth.clear(); throw new Error('unauthorized'); }

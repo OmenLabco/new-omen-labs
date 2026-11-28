@@ -24,11 +24,11 @@ export const customerAuth = {
   isLoggedIn: () => !!(localStorage.getItem(KEY) || sessionStorage.getItem(KEY)),
 };
 
-export async function customerSignup({ name, email, password, research_field }) {
+export async function customerSignup({ name, email, password, research_field, omn_hpt = '' }) {
   const resp = await fetch('/api/customer/signup', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, email, password, research_field }),
+    body: JSON.stringify({ name, email, password, research_field, omn_hpt }),
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) throw new Error(data.error || 'Signup failed.');

@@ -5,6 +5,8 @@ import { verifyOrder } from './token.js';
 import { loginAffiliate, affiliateStats, validateCode, requestPayout } from './affiliate.js';
 import { signupCustomer, loginCustomer, customerMe, enrollAffiliate, verifyCustomer, resendVerification } from './customer.js';
 import { withSecurity, rateLimit, tooMany, clientIp } from './security.js';
+import { honeypotGate, filledHoneypot, recordFormBot, securityOverview, unbanIp } from './honeypot.js';
+import { verifyAdminSession } from './security.js';
 import { handleZelleNotify } from './zelle.js';
 import { listStock, updateStock, publicStock, restockNotifySignup, runLowStockDigest } from './stock.js';
 import { listPromos, upsertPromo, deletePromo } from './promos.js';
@@ -112,6 +114,12 @@ const LIMITS = {
 // Webhook senders we don't control may stream bodies without Content-Length.
 const NO_LENGTH_OK = new Set(['/api/zelle/notify', '/api/shipstation/webhook', '/api/pay/callback', '/api/unsubscribe']);
 const MAX_BODY_BYTES = 100 * 1024; // 100 KB cap on any request body
+// Forms with the hidden honeypot field -> the fake "success" a bot gets back.
+const HP_FORMS = {
+  '/api/subscribe': { ok: true, code: 'WELCOME10', discountPct: 10 },
+  '/api/customer/signup': { ok: true, verify: true },
+  '/api/restock-notify': { ok: true },
+};
 
 const STATUS_MESSAGE = {
   processing: "Your order has been received and is being processed. You'll receive a shipping notification once your compounds are dispatched.",
@@ -130,6 +138,10 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
     const method = request.method;
+
+    // Banned IPs, decoy paths and the planted canary key (worker/honeypot.js).
+    const trap = await honeypotGate(request, env, pathname);
+    if (trap) return withSecurity(trap);
 
     // Reject oversized request bodies before doing any work.
     if ((method === 'POST' || method === 'PUT' || method === 'PATCH') && pathname.startsWith('/api/')) {
@@ -156,6 +168,16 @@ export default {
       }
     }
 
+    // Public forms carry a hidden bait field; if a bot filled it, pretend it
+    // worked so it moves on, and record it. Runs after the rate limiter.
+    if (method === 'POST' && HP_FORMS[pathname]) {
+      const body = await request.clone().json().catch(() => null);
+      if (filledHoneypot(body)) {
+        await recordFormBot(request, env, pathname);
+        return withSecurity(new Response(JSON.stringify(HP_FORMS[pathname]), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }
+    }
+
     return withSecurity(await route(request, env, url, pathname, method));
   },
 
@@ -172,7 +194,7 @@ export default {
 
 async function route(request, env, url, pathname, method) {
     if (pathname === '/robots.txt') {
-      return new Response('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /checkout\nDisallow: /account\n\nSitemap: https://omenlabs.co/sitemap.xml\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      return new Response('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /checkout\nDisallow: /account\nDisallow: /api/v1/internal/\n\nSitemap: https://omenlabs.co/sitemap.xml\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     }
     if (pathname === '/sitemap.xml') {
       const staticPaths = ['/', '/catalog', '/verify', '/about', '/faq', '/handling', '/affiliates', '/order-status', '/terms', '/privacy', '/refund', '/shipping'];
@@ -381,6 +403,19 @@ async function route(request, env, url, pathname, method) {
     if (pathname === '/api/admin/resend-2fa') {
       if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
       return adminResend2fa(request, env);
+    }
+    if (pathname === '/api/admin/security' || pathname === '/api/admin/security/unban') {
+      const role = await verifyAdminSession(env, (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''));
+      const j = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      if (!role) return j({ error: 'Unauthorized' }, 401);
+      if (role !== 'admin') return j({ error: 'Only the owner account can see security events.' }, 403);
+      if (!env.DB) return j({ events: [], bans: [], week: {} });
+      if (pathname === '/api/admin/security') return method === 'GET' ? j(await securityOverview(env)) : new Response('Method Not Allowed', { status: 405 });
+      if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+      const b = await request.json().catch(() => ({}));
+      if (!b.ip) return j({ error: 'Which IP should be unbanned?' }, 400);
+      await unbanIp(env, b.ip);
+      return j({ ok: true });
     }
     if (pathname === '/api/admin/affiliates/partner') {
       if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });

@@ -9,7 +9,7 @@ import LiveView from '@/components/admin/LiveView';
 import StockView from '@/components/admin/StockView';
 import PromosView from '@/components/admin/PromosView';
 import NewOrderForm from '@/components/admin/NewOrderForm';
-import { adminAuth, adminLogin, adminVerify2fa, adminResend2fa, fetchOrders, fetchAffiliates, setAffiliatePartner, fetchCustomers, setCustomerMembership, deleteCustomer, fetchZelleSetup, runCryptoCheck, deleteOrder, fetchPayouts, markPayout, fetchSubscribers, fetchStock, fetchFunnel, fetchReturning, adjustCustomerPoints, sendCreditEmail, fetchTraffic, fetchEmails, fetchCampaign, sendCampaignTest, sendCampaignBatch } from '@/lib/adminApi';
+import { adminAuth, adminLogin, adminVerify2fa, adminResend2fa, fetchOrders, fetchAffiliates, setAffiliatePartner, fetchCustomers, setCustomerMembership, deleteCustomer, fetchZelleSetup, runCryptoCheck, deleteOrder, fetchPayouts, markPayout, fetchSubscribers, fetchStock, fetchFunnel, fetchReturning, adjustCustomerPoints, sendCreditEmail, fetchTraffic, fetchEmails, fetchSecurity, unbanIp, fetchCampaign, sendCampaignTest, sendCampaignBatch } from '@/lib/adminApi';
 import { CRYPTO_WALLETS } from '@/data/cryptoWallets';
 
 // Build a CSV and trigger a client-side download.
@@ -636,6 +636,76 @@ const orderSummary = (items) => {
 
 const PAYOUT_LABELS = { cashapp: 'CashApp', paypal: 'PayPal', zelle: 'Zelle', crypto: 'Crypto · USDT/SOL' };
 
+const SEC_KIND = {
+  decoy_path: { label: 'Decoy page', tone: 'text-amber-600 bg-amber-500/10' },
+  canary_key: { label: 'Fake API key used', tone: 'text-red-600 bg-red-500/10' },
+  form_honeypot: { label: 'Bot filled a form', tone: 'text-violet-600 bg-violet-500/10' },
+  admin_login_failed: { label: 'Wrong admin password', tone: 'text-orange-600 bg-orange-500/10' },
+};
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+
+// Honeypot catches and IP bans (worker/honeypot.js). Owner only.
+function SecurityView({ onLogout }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const load = () => fetchSecurity().then(setData).catch((e) => (e.message === 'unauthorized' ? onLogout() : setError(e.message)));
+  useEffect(() => { load(); }, []);
+  if (error) return <p className="text-destructive text-sm">{error}</p>;
+  if (!data) return <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-border border-t-foreground rounded-full animate-spin" /></div>;
+  const unban = async (ip) => { setBusy(ip); try { await unbanIp(ip); await load(); } catch (e) { setError(e.message); } finally { setBusy(''); } };
+  const w = data.week || {};
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[['Banned now', data.bans.length], ['Decoy hits (7d)', w.decoy_path || 0], ['Bot form fills (7d)', w.form_honeypot || 0], ['Wrong admin passwords (7d)', w.admin_login_failed || 0]].map(([l, v]) => (
+          <div key={l} className="rounded-2xl border border-border p-4">
+            <p className="text-2xl font-bold tabular-nums">{v}</p>
+            <p className="text-xs text-muted-foreground mt-1">{l}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground">Anything that touches the bait (fake admin pages, the planted fake API key, hidden form fields) is a bot or someone probing the site. Decoy pages and the fake key ban the IP for 7 days. Bot form fills are only dropped. If you ever ban yourself, unban your IP here, or add it to the HONEYPOT_ALLOW_IPS variable in Cloudflare.</p>
+
+      <div>
+        <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-3">Banned IPs ({data.bans.length})</h3>
+        {data.bans.length === 0 ? <p className="text-xs text-muted-foreground py-6 text-center border border-border rounded-2xl">No one is banned right now.</p> : (
+          <div className="space-y-2">
+            {data.bans.map((b) => (
+              <div key={b.ip} className="flex items-center justify-between gap-4 p-3.5 rounded-2xl border border-border">
+                <div className="min-w-0">
+                  <p className="font-mono text-sm font-semibold">{b.ip} <span className="font-sans font-normal text-muted-foreground">{b.country || ''}</span></p>
+                  <p className="text-xs text-muted-foreground truncate">{b.reason}, {ago(b.banned_at)}, until {new Date(b.until).toLocaleDateString()}{b.hits > 1 ? `, ${b.hits} hits` : ''}</p>
+                </div>
+                <Button variant="outline" onClick={() => unban(b.ip)} disabled={busy === b.ip} className="h-8 px-3 text-xs shrink-0">{busy === b.ip ? 'Unbanning…' : 'Unban'}</Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div>
+        <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-3">Recent events</h3>
+        {data.events.length === 0 ? <p className="text-xs text-muted-foreground py-6 text-center border border-border rounded-2xl">Nothing caught yet.</p> : (
+          <div className="rounded-2xl border border-border divide-y divide-border">
+            {data.events.map((e, i) => {
+              const k = SEC_KIND[e.kind] || { label: e.kind, tone: 'bg-secondary text-muted-foreground' };
+              return (
+                <div key={i} className="flex items-center gap-3 px-3.5 py-2.5 text-sm">
+                  <span className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-md ${k.tone}`}>{k.label}</span>
+                  <span className="font-mono text-xs truncate">{e.ip}</span>
+                  <span className="text-xs text-muted-foreground truncate flex-1">{e.detail || ''}</span>
+                  <span className="text-xs text-muted-foreground shrink-0">{e.country || ''} {ago(e.at)}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AffiliatesView({ onLogout, privacy }) {
   const [affiliates, setAffiliates] = useState([]);
   const [payouts, setPayouts] = useState([]);
@@ -1092,9 +1162,9 @@ export default function AdminOrders() {
         <div className="mb-10 flex items-start justify-between">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Admin</span>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight">{tab === 'live' ? 'Live View' : tab === 'overview' ? 'Overview' : tab === 'traffic' ? 'Traffic' : tab === 'emails' ? 'Emails' : tab === 'orders' ? 'Orders' : tab === 'profit' ? 'Profit' : tab === 'stock' ? 'Inventory' : tab === 'promos' ? 'Promo Codes' : tab === 'affiliates' ? 'Affiliates' : 'Customers'}</h1>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight">{tab === 'live' ? 'Live View' : tab === 'overview' ? 'Overview' : tab === 'traffic' ? 'Traffic' : tab === 'emails' ? 'Emails' : tab === 'security' ? 'Security' : tab === 'orders' ? 'Orders' : tab === 'profit' ? 'Profit' : tab === 'stock' ? 'Inventory' : tab === 'promos' ? 'Promo Codes' : tab === 'affiliates' ? 'Affiliates' : 'Customers'}</h1>
             <p className="mt-1 text-sm text-muted-foreground flex items-center gap-2">
-              {tab === 'live' ? 'Who’s on your site right now' : tab === 'traffic' ? 'Site visits & traffic sources' : tab === 'emails' ? 'Every email collected, and who has ordered' : tab === 'orders' ? `${orders.length} total orders` : tab === 'profit' ? 'Peptide revenue, cost & profit' : tab === 'stock' ? 'Vials on hand per product' : tab === 'promos' ? 'Create & manage discount codes' : tab === 'affiliates' ? 'Affiliate partners' : tab === 'customers' ? 'Reward members' : 'Store performance'}
+              {tab === 'live' ? 'Who’s on your site right now' : tab === 'traffic' ? 'Site visits & traffic sources' : tab === 'emails' ? 'Every email collected, and who has ordered' : tab === 'security' ? 'Honeypot catches and banned IPs' : tab === 'orders' ? `${orders.length} total orders` : tab === 'profit' ? 'Peptide revenue, cost & profit' : tab === 'stock' ? 'Vials on hand per product' : tab === 'promos' ? 'Create & manage discount codes' : tab === 'affiliates' ? 'Affiliate partners' : tab === 'customers' ? 'Reward members' : 'Store performance'}
               {tab === 'orders' && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground/80">
                   ·
@@ -1125,7 +1195,7 @@ export default function AdminOrders() {
 
         {/* Tabs */}
         <div className="flex gap-1 mb-6 rounded-xl border border-border p-1 w-fit max-w-full overflow-x-auto scrollbar-none">
-          {(adminAuth.role() === 'admin' ? ['live', 'overview', 'traffic', 'orders', 'emails', 'profit', 'stock', 'promos', 'affiliates', 'customers'] : ['live', 'overview', 'orders', 'stock', 'affiliates', 'customers']).map((t) => (
+          {(adminAuth.role() === 'admin' ? ['live', 'overview', 'traffic', 'orders', 'emails', 'profit', 'stock', 'promos', 'affiliates', 'customers', 'security'] : ['live', 'overview', 'orders', 'stock', 'affiliates', 'customers']).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -1139,6 +1209,8 @@ export default function AdminOrders() {
 
         {tab === 'live' ? (
           <LiveView onLogout={logout} />
+        ) : tab === 'security' ? (
+          <SecurityView onLogout={logout} />
         ) : tab === 'emails' ? (
           <EmailsView />
         ) : tab === 'traffic' ? (
