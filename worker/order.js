@@ -170,8 +170,10 @@ export async function processOrder(body, env, opts = {}) {
   // The tag in notes is how a single-use offer knows it has been used.
   const customer = isOffer ? { ...rawCustomer, notes: `${String(rawCustomer.notes || '').slice(0, 450)} ${offerTag(offer.id)}`.trim() } : rawCustomer;
 
-  if (!customer.name || !customer.email || !customer.address || !customer.city || !customer.zip) {
-    return json({ error: 'Missing required shipping fields.' }, 400);
+  const missingShip = [['name', 'full name'], ['email', 'email'], ['address', 'street address'], ['city', 'city'], ['zip', 'ZIP code']]
+    .filter(([k]) => !String(customer[k] || '').trim()).map(([, w]) => w);
+  if (missingShip.length) {
+    return json({ error: `Please add your ${missingShip.join(', ')} in the shipping details, then try again. You weren’t charged.` }, 400);
   }
   // Compliance: every order declares research or institution use. (The free-text
   // company name was dropped by the owner; company_name is still stored if sent.)

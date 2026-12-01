@@ -42,15 +42,20 @@ const SHIP_META = { ground: Truck, first: Zap, pickup: Store };
 // Compact 6-column grid. m = columns on phones, span = columns on sm+ screens.
 // Country is US-only and defaults in form state, so it isn't asked.
 const SHIPPING_FIELDS = [
-  { name: 'name', label: 'Full name', required: true, m: 6, span: 3 },
-  { name: 'email', label: 'Email', required: true, m: 6, span: 3, type: 'email' },
+  { name: 'name', label: 'Full name', required: true, m: 6, span: 3, ac: 'shipping name' },
+  { name: 'email', label: 'Email', required: true, m: 6, span: 3, type: 'email', ac: 'email' },
   { name: 'company', label: 'Research or Institution Use', placeholder: 'Select one', required: true, m: 6, span: 3, options: ['Research use', 'Institution use'] },
-  { name: 'phone', label: 'Phone (optional)', m: 6, span: 3, type: 'tel' },
-  { name: 'address', label: 'Address', required: true, m: 4, span: 4 },
-  { name: 'address2', label: 'Apt / Suite', m: 2, span: 2 },
-  { name: 'city', label: 'City', required: true, m: 6, span: 2 },
-  { name: 'state', label: 'State', m: 3, span: 2 },
-  { name: 'zip', label: 'ZIP', required: true, m: 3, span: 2 },
+  { name: 'phone', label: 'Phone (optional)', m: 6, span: 3, type: 'tel', ac: 'shipping tel' },
+  { name: 'address', label: 'Address', required: true, m: 4, span: 4, ac: 'shipping address-line1' },
+  { name: 'address2', label: 'Apt / Suite', m: 2, span: 2, ac: 'shipping address-line2' },
+  { name: 'city', label: 'City', required: true, m: 6, span: 2, ac: 'shipping address-level2' },
+  { name: 'state', label: 'State', m: 3, span: 2, ac: 'shipping address-level1' },
+  { name: 'zip', label: 'ZIP', required: true, m: 3, span: 2, ac: 'shipping postal-code', inputMode: 'numeric' },
+];
+// What the Pay button checks, in page order, with the words shown to the buyer.
+const REQUIRED_SHIPPING = [
+  ['name', 'your full name'], ['email', 'your email'], ['company', 'research or institution use'],
+  ['address', 'your street address'], ['city', 'your city'], ['zip', 'your ZIP code'],
 ];
 
 const BILLING_FIELDS = [
@@ -153,7 +158,7 @@ function loadSquareSdk(env) {
   });
 }
 
-function SquarePayBox({ cfg, amount, ready, getPayload, onSuccess, onFallback }) {
+function SquarePayBox({ cfg, amount, checkReady, getPayload, onSuccess, onFallback }) {
   const cardRef = useRef(null);
   const appleRef = useRef(null);
   const googleRef = useRef(null);
@@ -215,7 +220,12 @@ function SquarePayBox({ cfg, amount, ready, getPayload, onSuccess, onFallback })
 
   const pay = async (method) => {
     if (!method || busy) return;
-    if (!ready) { setMsg('Please fill in your shipping details and choose a shipping method first.'); return; }
+    const missing = checkReady ? checkReady() : [];
+    if (missing.length) {
+      const list = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`;
+      setMsg(`Still needed: ${list}. We’ve highlighted it above.`);
+      return;
+    }
     setMsg('');
     setBusy(true);
     try {
@@ -306,6 +316,11 @@ export default function Checkout() {
   const items = offerMode ? offer.data.items.map((i) => ({ ...i, price: 0 })) : (cartItems || []);
 
   const [form, setForm] = useState({ country: 'United States' });
+  // Latest form values, including anything autofill put in without an event.
+  const latestForm = useRef(form);
+  latestForm.current = form;
+  const shipFormRef = useRef(null);
+  const [flagged, setFlagged] = useState([]); // fields the Pay button found empty
   const [billing, setBilling] = useState({ country: 'United States' });
   const [billingSame, setBillingSame] = useState(true);
   const [payment, setPayment] = useState(SHOW_PAYMENT_PICKER ? '' : 'square');
@@ -458,8 +473,36 @@ export default function Checkout() {
   // The server requires a full address even for pickup, so the card form does too.
   const cardFormReady = !!(items.length && form.name && form.email && form.company
     && form.address && form.city && form.zip && shipMethod);
+  const syncFromDom = () => {
+    const el = shipFormRef.current;
+    if (!el) return latestForm.current;
+    const merged = { ...latestForm.current };
+    for (const f of SHIPPING_FIELDS) {
+      const node = el.elements.namedItem(f.name);
+      const v = node && typeof node.value === 'string' ? node.value.trim() : '';
+      if (v && f.name !== 'email') merged[f.name] = v;
+    }
+    latestForm.current = merged;
+    setForm(merged);
+    return merged;
+  };
+  // Returns the list of things still needed (empty = ready to pay).
+  const checkReady = () => {
+    const f = syncFromDom();
+    const missing = REQUIRED_SHIPPING.filter(([k]) => !String(f[k] || '').trim());
+    const keys = missing.map(([k]) => k);
+    const words = missing.map(([, w]) => w);
+    if (!shipMethod) { keys.push('shipMethod'); words.push('a shipping method'); }
+    setFlagged(keys);
+    if (keys.length) {
+      const first = keys[0] === 'shipMethod' ? document.getElementById('ship-method') : document.getElementById(`ship-${keys[0]}`);
+      first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (keys[0] !== 'shipMethod') setTimeout(() => first?.focus?.({ preventScroll: true }), 350);
+    }
+    return words;
+  };
   const cardPayload = () => ({
-    customer: { ...form, notes },
+    customer: { ...latestForm.current, notes },
     items,
     shipping_method: shipMethod,
     affiliate_code: affiliate && !offerMode ? affiliate.code : null,
@@ -547,7 +590,11 @@ export default function Checkout() {
     );
   }
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((f) => (f[name] === value ? f : { ...f, [name]: value }));
+    if (value) setFlagged((fl) => (fl.includes(name) ? fl.filter((k) => k !== name) : fl));
+  };
   const handleBilling = (e) => setBilling({ ...billing, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
@@ -793,7 +840,7 @@ export default function Checkout() {
         </div>
 
         {/* Shipping method */}
-        <div className="p-6 rounded-2xl border border-border bg-card mb-6">
+        <div id="ship-method" className={`p-6 rounded-2xl border bg-card mb-6 ${flagged.includes('shipMethod') ? 'border-destructive/60 ring-2 ring-destructive/40' : 'border-border'}`}>
           <div className="flex items-center justify-between mb-5 gap-2 flex-wrap">
             <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Shipping Method</h2>
             {freeShipping && (
@@ -811,7 +858,7 @@ export default function Checkout() {
                 <button
                   type="button"
                   key={opt.id}
-                  onClick={() => setShipMethod(opt.id)}
+                  onClick={() => { setShipMethod(opt.id); setFlagged((fl) => fl.filter((k) => k !== 'shipMethod')); }}
                   className={`text-left p-4 rounded-xl border transition-all ${selected ? 'border-primary bg-primary/[0.06] ring-1 ring-primary/30' : 'border-border hover:bg-accent/40'}`}
                 >
                   <div className="flex items-center gap-3">
@@ -894,7 +941,7 @@ export default function Checkout() {
         )}
 
         {/* Shipping + billing + submit */}
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 rounded-2xl border border-border bg-card">
+        <form ref={shipFormRef} onSubmit={handleSubmit} className="p-5 sm:p-6 rounded-2xl border border-border bg-card">
           <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-4">Shipping Details</h2>
           <div className="grid grid-cols-6 gap-x-3 gap-y-3">
             {SHIPPING_FIELDS.map((f) => {
@@ -903,14 +950,14 @@ export default function Checkout() {
               <div key={f.name} className={colClass(f)}>
                 <label className={labelClass}>{f.label}{lockEmail && ' (account)'}</label>
                 {f.options ? (
-                  <select name={f.name} required={f.required} value={form[f.name] || ''} onChange={handleChange} className={inputClass}>
+                  <select name={f.name} id={`ship-${f.name}`} required={f.required} value={form[f.name] || ''} onChange={handleChange} className={`${inputClass} ${flagged.includes(f.name) ? 'ring-2 ring-destructive/60 border-destructive/60' : ''}`}>
                     <option value="" disabled>{f.placeholder || 'Select…'}</option>
                     {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
                 ) : lockEmail ? (
                   <input name={f.name} type="email" readOnly value={account.email} className={`${inputClass} opacity-70 cursor-not-allowed`} title="Orders are tied to your account email" />
                 ) : (
-                  <input name={f.name} type={f.type || 'text'} required={f.required} value={form[f.name] || ''} onChange={handleChange} className={inputClass} />
+                  <input name={f.name} id={`ship-${f.name}`} type={f.type || 'text'} required={f.required} autoComplete={f.ac} inputMode={f.inputMode} value={form[f.name] || ''} onChange={handleChange} onBlur={handleChange} className={`${inputClass} ${flagged.includes(f.name) ? 'ring-2 ring-destructive/60 border-destructive/60' : ''}`} />
                 )}
               </div>
             );})}
@@ -950,7 +997,7 @@ export default function Checkout() {
             <SquarePayBox
               cfg={squareCfg}
               amount={Number(total.toFixed(2))}
-              ready={cardFormReady}
+              checkReady={checkReady}
               getPayload={cardPayload}
               onSuccess={onCardSuccess}
               // Hosted Square page (handleSubmit's square branch) if the card form can't load.
