@@ -241,7 +241,12 @@ export default function Account() {
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         {authed
           ? <Dashboard onLogout={() => { customerAuth.clear(); setAuthed(false); }} />
-          : <AuthForms onAuthed={() => setAuthed(true)} />}
+          : <AuthForms onAuthed={() => {
+              const next = new URLSearchParams(window.location.search).get('next') || '';
+              // Only ever bounce back into checkout: never an open redirect.
+              if (/^\/checkout(\?offer=[a-z0-9]{1,32})?$/.test(next)) { window.location.href = next; return; }
+              setAuthed(true);
+            }} />}
       </motion.div>
     </div>
   );

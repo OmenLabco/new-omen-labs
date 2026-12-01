@@ -9,6 +9,7 @@
 import { renderImageEmail, renderOwnerNotification, sendEmail, orderSubject } from './email.js';
 import { signOrder, verifyOrder } from './token.js';
 import { priceFor } from './prices.js';
+import { loadOffer, offerTag } from './offers.js';
 import { salePrice } from '../src/data/salePrices.js';
 // Unit price before any deal: a live flat sale price, else the table price.
 const basePrice = (sku) => salePrice(sku) ?? priceFor(sku).price;
@@ -153,7 +154,20 @@ export async function handleOrder(request, env) {
 // Core order pipeline. opts.paid=true marks it confirmed + paid (used by an
 // already-captured PayPal payment) and decrements stock immediately.
 export async function processOrder(body, env, opts = {}) {
-  const { customer = {}, items: rawItems = [], payment_method = 'manual', billing = null, shipping_method = 'ground', affiliate_code = null, customer_token = null, points_to_redeem = 0, sid = null } = body;
+  const { customer: rawCustomer = {}, items: clientItems = [], payment_method = 'manual', billing = null, shipping_method = 'ground', affiliate_code = null, customer_token = null, points_to_redeem = 0, sid = null, offer_id = null } = body;
+
+  // Custom offer link: the items AND the all-in price come from the server-side
+  // offer table (worker/offers.js), never from the browser. Nothing stacks on it.
+  let offer = null;
+  if (offer_id) {
+    const r = await loadOffer(env, offer_id);
+    if (r.error) return json({ error: r.error }, 410);
+    offer = r.offer;
+  }
+  const isOffer = !!offer;
+  const rawItems = isOffer ? offer.items.map((it) => ({ ...it })) : clientItems;
+  // The tag in notes is how a single-use offer knows it has been used.
+  const customer = isOffer ? { ...rawCustomer, notes: `${String(rawCustomer.notes || '').slice(0, 450)} ${offerTag(offer.id)}`.trim() } : rawCustomer;
 
   if (!customer.name || !customer.email || !customer.address || !customer.city || !customer.zip) {
     return json({ error: 'Missing required shipping fields.' }, 400);
@@ -213,7 +227,7 @@ export async function processOrder(body, env, opts = {}) {
   // Computed on BASE prices by the same function the checkout page uses. When it
   // applies, it replaces quantity tiers, bundle deals and codes — it never stacks
   // with them. Crypto 10% and reward points still apply on top (owner's call).
-  const blackFriday = computeBlackFriday(pricedItems.map((it) => ({ ...it, price: basePrice(it.product_id) })));
+  const blackFriday = isOffer ? { discount: 0 } : computeBlackFriday(pricedItems.map((it) => ({ ...it, price: basePrice(it.product_id) })));
   const bfActive = blackFriday.discount > 0;
   if (bfActive) for (const it of pricedItems) it.price = basePrice(it.product_id);
   const promoDealDiscount = bfActive ? blackFriday.discount : 0;
@@ -226,17 +240,17 @@ export async function processOrder(body, env, opts = {}) {
   // Applies when a full bundle set is in the cart. Priced from our own table.
   // Every downstream discount (crypto, code, points) is computed on the
   // POST-BUNDLE amount so they layer on the already-discounted stack.
-  const bundleResult = bfActive ? { discount: 0 } : computeBundleDiscount(items, (sku) => priceFor(sku)?.price ?? null);
+  const bundleResult = (bfActive || isOffer) ? { discount: 0 } : computeBundleDiscount(items, (sku) => priceFor(sku)?.price ?? null);
   const bundleDiscount = bundleResult.discount;
   const hasBundle = bundleDiscount > 0;
   const postBundle = +(subtotal - bundleDiscount - promoDealDiscount).toFixed(2);
 
   const isCrypto = payment_method === 'crypto';
-  const cryptoDiscount = isCrypto ? +(postBundle * CRYPTO_DISCOUNT_RATE).toFixed(2) : 0;
+  const cryptoDiscount = (isCrypto && !isOffer) ? +(postBundle * CRYPTO_DISCOUNT_RATE).toFixed(2) : 0;
 
   // Validate affiliate code against the database
   // Codes don't stack with the Black Friday deals (no discount, no commission).
-  const affiliate = (affiliate_code && !bfActive) ? await getAffiliateByCode(env, affiliate_code) : null;
+  const affiliate = (affiliate_code && !bfActive && !isOffer) ? await getAffiliateByCode(env, affiliate_code) : null;
   const affCode = affiliate ? affiliate.code : null;
   // New customers get 20% off; returning customers get 10%
   const who = { email: customer.email, phone: customer.phone, address: customer.address, zip: customer.zip };
@@ -253,7 +267,7 @@ export async function processOrder(body, env, opts = {}) {
   // Promo codes STACK with a bundle (applied to the post-bundle amount).
   let promoCode = null;
   let promoDiscount = 0;
-  if (!affiliate && affiliate_code && !bfActive) {
+  if (!affiliate && affiliate_code && !bfActive && !isOffer) {
     const promo = await getPromo(env, affiliate_code);
     if (promo && promoUsable(promo) && (!promo.firstOrderOnly || await isNewCustomer(env, who))) {
       promoCode = promo.code;
@@ -271,7 +285,7 @@ export async function processOrder(body, env, opts = {}) {
   // Points redemption (logged-in only): increments of REDEEM_STEP, capped by balance and subtotal
   let pointsRedeemed = 0;
   let pointsValue = 0;
-  if (account && points_to_redeem > 0) {
+  if (account && points_to_redeem > 0 && !isOffer) {
     const maxByBalance = Math.floor((account.points || 0) / REDEEM_STEP) * REDEEM_STEP;
     const requested = Math.floor(Number(points_to_redeem) / REDEEM_STEP) * REDEEM_STEP;
     pointsRedeemed = Math.max(0, Math.min(requested, maxByBalance));
@@ -279,15 +293,17 @@ export async function processOrder(body, env, opts = {}) {
     pointsValue = Math.min(+(pointsRedeemed * POINTS_REDEEM_VALUE).toFixed(2), Math.max(0, maxValue));
   }
 
-  const discount = +(bundleDiscount + promoDealDiscount + cryptoDiscount + codeDiscount + pointsValue).toFixed(2);
+  // Offer: the gap between list price and the offer price is one discount line.
+  const offerDiscount = isOffer ? Math.max(0, +(subtotal - offer.total).toFixed(2)) : 0;
+  const discount = +(bundleDiscount + promoDealDiscount + cryptoDiscount + codeDiscount + pointsValue + offerDiscount).toFixed(2);
   const shipOpt = SHIPPING_OPTIONS[shipping_method] || SHIPPING_OPTIONS.ground;
   // Free shipping for VIP members, or any order at/above the threshold.
   const FREE_SHIP_THRESHOLD = 150; // KEEP IN SYNC with src/lib/shipping.js
   const freeShipMember = !!(acctTier && acctTier.freeShipping);
   const freeShipThreshold = subtotal >= FREE_SHIP_THRESHOLD;
-  const freeShip = freeShipMember || freeShipThreshold;
+  const freeShip = freeShipMember || freeShipThreshold || isOffer;
   const shipping_cost = freeShip ? 0 : shipOpt.price;
-  const shippingLabel = freeShipMember ? `${shipOpt.label} (Free — ${acctTier.name})` : freeShipThreshold ? `${shipOpt.label} (Free shipping)` : shipOpt.label;
+  const shippingLabel = isOffer ? `${shipOpt.label} (Free, custom offer)` : freeShipMember ? `${shipOpt.label} (Free — ${acctTier.name})` : freeShipThreshold ? `${shipOpt.label} (Free shipping)` : shipOpt.label;
   let total = +(subtotal - discount + shipping_cost).toFixed(2);
   const isZelle = payment_method === 'zelle';
   const isCashapp = payment_method === 'cashapp';
@@ -315,7 +331,8 @@ export async function processOrder(body, env, opts = {}) {
   if (opts.dryRun) return json({ ok: true, total, subtotal, discount, shipping_cost });
 
   // Points earned (on subtotal, multiplied by tier)
-  const pointsEarned = account ? Math.floor(subtotal * POINTS_PER_DOLLAR * acctTier.multiplier) : 0;
+  // On an offer, points follow what was actually paid, not the list price.
+  const pointsEarned = account ? Math.floor((isOffer ? offer.total : subtotal) * POINTS_PER_DOLLAR * acctTier.multiplier) : 0;
 
   const order_number = orderNumber();
   const created_date = new Date().toISOString();

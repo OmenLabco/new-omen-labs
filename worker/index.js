@@ -5,6 +5,7 @@ import { verifyOrder } from './token.js';
 import { loginAffiliate, affiliateStats, validateCode, requestPayout } from './affiliate.js';
 import { signupCustomer, loginCustomer, customerMe, enrollAffiliate, verifyCustomer, resendVerification } from './customer.js';
 import { withSecurity, rateLimit, tooMany, clientIp } from './security.js';
+import { getOffer } from './offers.js';
 import { honeypotGate, filledHoneypot, recordFormBot, adminSecurity, adminUnban } from './honeypot.js';
 import { handleZelleNotify } from './zelle.js';
 import { listStock, updateStock, publicStock, restockNotifySignup, runLowStockDigest } from './stock.js';
@@ -109,6 +110,8 @@ const LIMITS = {
   // Marketing: the test send only mails the owner, but don't let it be spammed.
   '/api/campaign/blackfriday/preview': { max: 5, windowMs: H1, globalMax: 5 },
   '/api/unsubscribe': { max: 30, windowMs: M10 },
+  // Offer IDs are unguessable, but don't let anyone try them quickly.
+  '/api/offer': { max: 30, windowMs: M10 },
 };
 // Webhook senders we don't control may stream bodies without Content-Length.
 const NO_LENGTH_OK = new Set(['/api/zelle/notify', '/api/shipstation/webhook', '/api/pay/callback', '/api/unsubscribe']);
@@ -402,6 +405,10 @@ async function route(request, env, url, pathname, method) {
     if (pathname === '/api/admin/resend-2fa') {
       if (method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
       return adminResend2fa(request, env);
+    }
+    if (pathname === '/api/offer') {
+      if (method !== 'GET') return new Response('Method Not Allowed', { status: 405 });
+      return getOffer(request, env);
     }
     if (pathname === '/api/admin/security') {
       if (method !== 'GET') return new Response('Method Not Allowed', { status: 405 });

@@ -282,7 +282,28 @@ function SquarePayBox({ cfg, amount, ready, getPayload, onSuccess, onFallback })
 export default function Checkout() {
   const { cartItems, loadCart } = useOutletContext();
   const navigate = useNavigate();
-  const items = cartItems || [];
+
+  // Custom offer link (/checkout?offer=ID): a fixed bundle at one all-in price,
+  // priced by the server. Remembered for this tab so the sign-in detour returns.
+  const [offerId] = useState(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('offer');
+    try {
+      if (fromUrl) sessionStorage.setItem('omen_offer', fromUrl);
+      return fromUrl || sessionStorage.getItem('omen_offer') || '';
+    } catch { return fromUrl || ''; }
+  });
+  const [offer, setOffer] = useState(null); // { loading } | { data } | { error }
+  useEffect(() => {
+    if (!offerId) return;
+    setOffer({ loading: true });
+    fetch(`/api/offer?id=${encodeURIComponent(offerId)}`)
+      .then((r) => r.json())
+      .then((d) => setOffer(d.valid ? { data: d } : { error: d.error || 'This offer link isn’t valid.' }))
+      .catch(() => setOffer({ error: 'Couldn’t load this offer. Check your connection and try again.' }));
+  }, [offerId]);
+  const leaveOffer = () => { try { sessionStorage.removeItem('omen_offer'); } catch {} window.location.href = '/checkout'; };
+  const offerMode = !!offer?.data;
+  const items = offerMode ? offer.data.items.map((i) => ({ ...i, price: 0 })) : (cartItems || []);
 
   const [form, setForm] = useState({ country: 'United States' });
   const [billing, setBilling] = useState({ country: 'United States' });
@@ -397,15 +418,15 @@ export default function Checkout() {
   const redeemablePoints = account ? Math.floor((account.points || 0) / 100) * 100 : 0;
   const preDiscount = Math.max(0, postBundle - cryptoDiscount - affiliateDiscount);
   const pointsValue = redeem && account ? Math.min(redeemablePoints * 0.05, preDiscount) : 0;
-  const pointsToRedeem = pointsValue > 0 ? redeemablePoints : 0;
+  const pointsToRedeem = pointsValue > 0 && !offerMode ? redeemablePoints : 0;
 
   const memberFreeShip = !!account?.membership?.freeShipping;
   const freeByThreshold = subtotal >= FREE_SHIP_THRESHOLD;
-  const freeShipping = memberFreeShip || freeByThreshold;
+  const freeShipping = memberFreeShip || freeByThreshold || offerMode;
   const shipOpt = SHIPPING_OPTIONS.find((o) => o.id === shipMethod); // undefined until the customer picks
   const shippingChosen = !!shipOpt;
   const shipping = freeShipping ? 0 : (shipOpt ? shipOpt.price : 0);
-  const total = subtotal - bundleDiscount - blackFriday.discount - cryptoDiscount - affiliateDiscount - pointsValue + shipping;
+  const total = offerMode ? offer.data.total : subtotal - bundleDiscount - blackFriday.discount - cryptoDiscount - affiliateDiscount - pointsValue + shipping;
   const canSubmit = shippingChosen && !!payment;
 
   // PayPal — only for carts made up entirely of PayPal-safe supplies, and only
@@ -441,22 +462,23 @@ export default function Checkout() {
     customer: { ...form, notes },
     items,
     shipping_method: shipMethod,
-    affiliate_code: affiliate ? affiliate.code : null,
+    affiliate_code: affiliate && !offerMode ? affiliate.code : null,
+    offer_id: offerMode ? offer.data.id : null,
     customer_token: customerAuth.token() || null,
     points_to_redeem: pointsToRedeem,
     billing: billingSame ? null : billing,
     sid: sessionStorage.getItem('omenlabs_sid') || null,
   });
   const onCardSuccess = (d) => {
-    cart.clear();
-    loadCart();
+    // An offer purchase leaves the shopper's own cart alone.
+    if (offerMode) { try { sessionStorage.removeItem('omen_offer'); } catch {} } else { cart.clear(); loadCart(); }
     const confirmState = { paid: true, orderNumber: d.order_number || '', statusToken: d.status_token || '', total: Number(d.total ?? total) };
     try { sessionStorage.setItem('omenlabs_last_order', JSON.stringify(confirmState)); } catch {}
     navigate('/order-confirmed', { state: confirmState });
   };
 
   // Points the customer will earn on this order
-  const pointsWillEarn = Math.floor(subtotal * (account?.membership?.multiplier || 1));
+  const pointsWillEarn = Math.floor((offerMode ? offer.data.total : subtotal) * (account?.membership?.multiplier || 1));
 
   // Funnel: record that this session reached checkout (once), so the admin can
   // see reached-vs-purchased. Skips the owner (signed into admin in this browser).
@@ -476,6 +498,19 @@ export default function Checkout() {
       }),
     }).catch(() => {});
   }, [items, account]);
+
+  if (offerId && (!offer || offer.loading)) {
+    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+  }
+  if (offerId && offer?.error) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <Package className="h-12 w-12 text-muted-foreground/30" />
+        <p className="max-w-sm text-muted-foreground">{offer.error}</p>
+        <Button variant="outline" onClick={leaveOffer}>Go to my cart</Button>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -502,7 +537,7 @@ export default function Checkout() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Button asChild><Link to="/account">Sign In / Create Account</Link></Button>
+          <Button asChild><Link to={`/account?next=${encodeURIComponent(offerMode ? `/checkout?offer=${offer.data.id}` : '/checkout')}`}>Sign in / create account</Link></Button>
           <Button asChild variant="outline"><Link to="/catalog">Back to Catalog</Link></Button>
         </div>
         <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider mt-2 max-w-md">
@@ -532,7 +567,8 @@ export default function Checkout() {
             customer: { ...form, notes },
             items,
             shipping_method: shipMethod,
-            affiliate_code: affiliate ? affiliate.code : null,
+            affiliate_code: affiliate && !offerMode ? affiliate.code : null,
+            offer_id: offerMode ? offer.data.id : null,
             customer_token: customerAuth.token() || null,
             points_to_redeem: pointsToRedeem,
             billing: billingSame ? null : billing,
@@ -543,7 +579,7 @@ export default function Checkout() {
         if (!resp.ok || !data.url) throw new Error(data.error || 'Could not start card checkout.');
         // Remember the order so the confirmation page can show it after redirect-back.
         try { sessionStorage.setItem('omenlabs_last_order', JSON.stringify({ orderNumber: data.order_number || '', total: Number(data.total ?? total) })); } catch {}
-        cart.clear();
+        if (offerMode) { try { sessionStorage.removeItem('omen_offer'); } catch {} } else cart.clear();
         window.location.href = data.url;
         return;
       } catch (err) {
@@ -562,7 +598,8 @@ export default function Checkout() {
           items,
           payment_method: payment,
           shipping_method: shipMethod,
-          affiliate_code: affiliate ? affiliate.code : null,
+          affiliate_code: affiliate && !offerMode ? affiliate.code : null,
+          offer_id: offerMode ? offer.data.id : null,
           customer_token: customerAuth.token() || null,
           points_to_redeem: pointsToRedeem,
           billing: billingSame ? null : billing,
@@ -613,6 +650,26 @@ export default function Checkout() {
         {/* Order summary */}
         <div className="p-6 rounded-2xl border border-border bg-card mb-6">
           <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-5">Order Summary</h2>
+          {offerMode ? (
+            <>
+              <div className="space-y-3">
+                {items.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-4">
+                    <p className="text-sm font-medium">{item.product_name}</p>
+                    <span className="font-mono text-sm text-muted-foreground shrink-0">× {item.quantity}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="border-t border-border mt-5 pt-5 space-y-2 font-mono text-[12px]">
+                <div className="flex justify-between text-muted-foreground"><span>Shipping</span><span>Free</span></div>
+                <div className="flex justify-between items-center pt-2 border-t border-border">
+                  <span className="uppercase tracking-widest text-muted-foreground">Total</span>
+                  <span className="text-2xl font-bold">${total.toFixed(2)}</span>
+                </div>
+              </div>
+              <button type="button" onClick={leaveOffer} className="mt-4 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">Check out my own cart instead</button>
+            </>
+          ) : (<>
           <div className="space-y-4">
             {items.map((item) => (
               <div key={item.id} className="flex items-start justify-between gap-4">
@@ -671,6 +728,7 @@ export default function Checkout() {
               <span className="text-2xl font-bold">${total.toFixed(2)}</span>
             </div>
           </div>
+          </>)}
         </div>
 
         {/* Rewards */}
@@ -681,7 +739,7 @@ export default function Checkout() {
               <span className="text-xs text-muted-foreground">{account.membership?.name}, {account.points} points</span>
             </div>
             <p className="text-sm text-muted-foreground">You'll earn <strong className="text-foreground">{pointsWillEarn} points</strong> on this order.</p>
-            {redeemablePoints >= 100 && (
+            {redeemablePoints >= 100 && !offerMode && (
               <label className="flex items-center gap-2 mt-4 cursor-pointer select-none">
                 <input type="checkbox" checked={redeem} onChange={(e) => setRedeem(e.target.checked)} className="h-4 w-4 accent-primary" />
                 <span className="text-sm">Redeem {redeemablePoints} points for <strong className="text-emerald-500">${(redeemablePoints * 0.05).toFixed(2)} off</strong></span>
@@ -697,8 +755,8 @@ export default function Checkout() {
           </div>
         )}
 
-        {/* Affiliate / referral code */}
-        <div className="p-6 rounded-2xl border border-border bg-card mb-6">
+        {/* Affiliate / referral code (not on a custom offer: its price is final) */}
+        <div className={`p-6 rounded-2xl border border-border bg-card mb-6 ${offerMode ? 'hidden' : ''}`}>
           <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-5">Promo or Referral Code</h2>
           {bfActive && (
             <p className="mb-3 text-sm text-amber-600">
@@ -740,7 +798,7 @@ export default function Checkout() {
             <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Shipping Method</h2>
             {freeShipping && (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 bg-emerald-500/10 rounded-full px-2.5 py-1">
-                <ShieldCheck className="h-3.5 w-3.5" /> {memberFreeShip ? `Free shipping with ${account?.membership?.name || 'membership'}` : 'Free shipping on $150+ orders'}
+                <ShieldCheck className="h-3.5 w-3.5" /> {offerMode ? 'Free shipping included' : memberFreeShip ? `Free shipping with ${account?.membership?.name || 'membership'}` : 'Free shipping on $150+ orders'}
               </span>
             )}
           </div>
