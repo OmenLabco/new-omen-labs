@@ -211,6 +211,20 @@ export async function fetchEmails() {
   return resp.json();
 }
 
+async function pushCall(path, body) {
+  const resp = await fetch(path, body === undefined
+    ? { headers: headers() }
+    : { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (resp.status === 401) { adminAuth.clear(); throw new Error('Your admin session expired. Sign in again.'); }
+  const d = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(d.error || 'Something went wrong with alerts.');
+  return d;
+}
+export const adminPushKey = () => pushCall('/api/admin/push/key');
+export const adminPushSubscribe = (subscription, label) => pushCall('/api/admin/push/subscribe', { subscription, label });
+export const adminPushUnsubscribe = (endpoint) => pushCall('/api/admin/push/unsubscribe', { endpoint });
+export const adminPushTest = (endpoint) => pushCall('/api/admin/push/test', { endpoint });
+
 export async function fetchSecurity() {
   const resp = await fetch('/api/admin/security', { headers: headers() });
   if (resp.status === 401) { adminAuth.clear(); throw new Error('unauthorized'); }

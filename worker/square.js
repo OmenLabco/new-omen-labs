@@ -19,6 +19,7 @@
 // NOTE: Square prohibits research peptides; using this for peptide SKUs risks a
 // funds hold / account freeze / MATCH listing. Scope is the owner's decision.
 import { processOrder } from './order.js';
+import { notifyAdmins } from './push.js';
 import { signOrder, verifyOrder } from './token.js';
 import { renderImageEmail, renderOwnerNotification, sendEmail, orderSubject } from './email.js';
 import { decrementStockForOrder } from './stock.js';
@@ -293,6 +294,7 @@ export async function squareReturn(request, env) {
     await env.DB.prepare("UPDATE orders SET status='confirmed', payment_method='Square — paid' WHERE order_number=?").bind(o).run();
   } catch {}
   try { await decrementStockForOrder(env, { order_number: o, items, stock_decremented: order.stock_decremented || 0 }); } catch {}
+  await notifyAdmins(env, { title: `Cha-ching! $${Number(order.total).toFixed(2)} order`, body: `${o}, ${order.customer_name}, paid by card`, tag: o });
 
   if (env.RESEND_API_KEY) {
     const orderObj = { ...order, items, billing: order.billing ? safeParse(order.billing) : null, payment_method: 'Square — paid' };

@@ -11,6 +11,7 @@ import { signOrder } from './token.js';
 import { safeEqual, zelleSecret } from './security.js';
 import { pushToShipStation } from './shipstation.js';
 import { decrementStockForOrder } from './stock.js';
+import { notifyAdmins } from './push.js';
 
 const SITE = 'https://omenlabs.co';
 const json = (data, status = 200) =>
@@ -94,6 +95,7 @@ export async function reconcilePayment(env, text, opts = {}) {
 
   // Subtract the ordered vials from inventory (once).
   await decrementStockForOrder(env, order);
+  await notifyAdmins(env, { title: `Cha-ching! $${Number(order.total).toFixed(2)} paid`, body: `${order.order_number}, ${order.customer_name}, ${method} confirmed`, tag: order.order_number });
 
   // Send the customer their confirmation (best effort)
   if (env.RESEND_API_KEY && order.customer_email) {

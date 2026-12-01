@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Package, ChevronDown, ChevronUp, Search, Lock, LogOut, Trash2, Eye, EyeOff, Check, Copy, Download, DollarSign, Clock, Wallet, Repeat, TrendingUp, Globe, Mail, ShoppingBag, UserCheck, BellOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import OrderEditForm from '@/components/admin/OrderEditForm';
+import PushAlerts from '@/components/admin/PushAlerts';
 import SalesDashboard from '@/components/admin/SalesDashboard';
 import ProfitView from '@/components/admin/ProfitView';
 import LiveView from '@/components/admin/LiveView';
@@ -1177,7 +1178,8 @@ export default function AdminOrders() {
               )}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            <PushAlerts />
             <Button
               variant={privacy ? 'default' : 'outline'}
               onClick={() => setPrivacy((p) => !p)}

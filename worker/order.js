@@ -10,6 +10,7 @@ import { renderImageEmail, renderOwnerNotification, sendEmail, orderSubject } fr
 import { signOrder, verifyOrder } from './token.js';
 import { priceFor } from './prices.js';
 import { loadOffer, offerTag } from './offers.js';
+import { notifyAdmins } from './push.js';
 import { salePrice } from '../src/data/salePrices.js';
 // Unit price before any deal: a live flat sale price, else the table price.
 const basePrice = (sku) => salePrice(sku) ?? priceFor(sku).price;
@@ -485,6 +486,18 @@ export async function processOrder(body, env, opts = {}) {
 
   if (!env.DB && !env.RESEND_API_KEY) {
     return json({ error: 'Order service not configured.' }, 500);
+  }
+
+  // Phone alert to the admin app. Hosted-card orders (opts.silent) alert when
+  // the payment actually lands (square.js), not when the link is opened.
+  if (!opts.silent && env.DB) {
+    const n = items.reduce((s, i) => s + i.quantity, 0);
+    await notifyAdmins(env, {
+      title: opts.paid ? `Cha-ching! $${total.toFixed(2)} order` : `New order, $${total.toFixed(2)} awaiting payment`,
+      body: `${order_number}, ${customer.name}, ${n} vial${n === 1 ? '' : 's'}`,
+      tag: order_number,
+      sound: !!opts.paid,
+    });
   }
 
   const status_token = await signOrder(order_number, env.ADMIN_PASSWORD);

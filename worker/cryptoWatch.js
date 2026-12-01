@@ -10,6 +10,7 @@ import { renderImageEmail, sendEmail } from './email.js';
 import { signOrder } from './token.js';
 import { pushToShipStation } from './shipstation.js';
 import { decrementStockForOrder } from './stock.js';
+import { notifyAdmins } from './push.js';
 
 const SITE = 'https://omenlabs.co';
 
@@ -146,6 +147,7 @@ async function confirmOrder(env, order, payment) {
   const fixedLabel = (order.payment_method || 'Crypto').replace(/awaiting payment/i, 'payment confirmed');
   await env.DB.prepare("UPDATE orders SET status = 'confirmed', payment_method = ? WHERE id = ?")
     .bind(fixedLabel, order.id).run();
+  await notifyAdmins(env, { title: `Cha-ching! $${Number(order.total).toFixed(2)} paid`, body: `${order.order_number}, ${order.customer_name}, crypto confirmed`, tag: order.order_number });
 
   if (env.RESEND_API_KEY && order.customer_email) {
     try {
