@@ -22,17 +22,18 @@ function injectProductMeta(html, p) {
   const title = `${p.name} — Omen Labs`;
   const desc = (p.short_description || p.description || '').replace(/\s+/g, ' ').slice(0, 180);
   const url = `https://omenlabs.co/product/${p.slug}`;
-  const img = p.image ? `https://omenlabs.co${p.image}` : 'https://omenlabs.co/og-image.png?v=1';
+  const img = p.image ? `https://omenlabs.co${p.image}` : 'https://omenlabs.co/og-image.png?v=2';
   const DEF_T = 'Omen Labs — Research-Grade Peptides';
   const DEF_D1 = 'Pharmaceutical-grade peptide compounds for advanced research. HPLC-verified, COA included, cold-chain shipped.';
-  const DEF_D2 = 'HPLC-verified peptide compounds. COA included. Cold-chain shipped.';
+  // Must match the og/twitter description in index.html exactly.
+  const DEF_D2 = 'HPLC-tested research peptides, cold-chain shipped.';
   return html
     .replace(`<title>${DEF_T}</title>`, `<title>${escAttr(title)}</title>`)
     .replaceAll(`content="${DEF_T}"`, `content="${escAttr(title)}"`)
     .replace(`content="${DEF_D1}"`, `content="${escAttr(desc)}"`)
     .replaceAll(`content="${DEF_D2}"`, `content="${escAttr(desc)}"`)
     .replace('content="https://omenlabs.co"', `content="${escAttr(url)}"`)
-    .replaceAll('https://omenlabs.co/og-image.png?v=1', escAttr(img));
+    .replaceAll('https://omenlabs.co/og-image.png?v=2', escAttr(img));
 }
 
 // For /admin/* pages, serve HTML that points at the ADMIN web-app manifest + Apple
