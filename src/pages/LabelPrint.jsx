@@ -89,35 +89,6 @@ function Label40Dark({ product }) {
   );
 }
 
-function Label40White({ product }) {
-  const s = SCALE;
-  return (
-    <div style={{
-      width: PX_W40, height: PX_H40,
-      backgroundColor: '#FFF',
-      display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-      padding: `${6 * s}px ${9 * s}px`,
-      fontFamily: "'Space Grotesk', sans-serif",
-      boxSizing: 'border-box',
-      border: `${1 * s}px solid #E0E0E0`,
-      borderRadius: `${4 * s}px`,
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ color: '#000' }}><OmenLogo size={13 * s} /></div>
-        <span style={{ color: '#555', fontSize: `${4.5 * s}pt`, letterSpacing: '0.35em', fontFamily: "'IBM Plex Mono', monospace", textTransform: 'uppercase', fontWeight: 400 }}>OMEN LABS</span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: `${6 * s}px` }}>
-        <span style={{ color: '#000', fontSize: `${10 * s}pt`, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1, fontFamily: "'Space Grotesk', sans-serif", flexShrink: 0 }}>{product.name}</span>
-        <DoseBox dose={product.dose} fontPt={5} scale={s} color="#000" border="#333" />
-      </div>
-      <div style={{ height: `${1 * s}px`, backgroundColor: '#CCC', margin: `${2 * s}px 0` }} />
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ color: '#555', fontSize: `${4 * s}pt`, fontFamily: "'IBM Plex Mono', monospace", letterSpacing: '0.12em', textTransform: 'uppercase' }}>PURITY ≥{product.purity}% · RESEARCH USE ONLY</span>
-        <span style={{ color: '#777', fontSize: `${4 * s}pt`, fontFamily: "'IBM Plex Mono', monospace", letterSpacing: '0.08em' }}>OmenLabs.co</span>
-      </div>
-    </div>
-  );
-}
 
 // ─── 30×50mm (portrait) ────────────────────────────────────────────────────
 const W30 = 50, H30 = 30;
@@ -160,38 +131,6 @@ function Label30Dark({ product }) {
   );
 }
 
-function Label30White({ product }) {
-  const s = SCALE;
-  return (
-    <div style={{
-      width: PX_W30, height: PX_H30,
-      backgroundColor: '#FFF',
-      display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-      padding: `${7 * s}px ${10 * s}px`,
-      fontFamily: "'Space Grotesk', sans-serif",
-      boxSizing: 'border-box',
-      border: `${1 * s}px solid #E0E0E0`,
-      borderRadius: `${4 * s}px`,
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ color: '#000' }}><OmenLogo size={13 * s} /></div>
-        <span style={{ color: '#555', fontSize: `${4 * s}pt`, letterSpacing: '0.3em', fontFamily: "'IBM Plex Mono', monospace", textTransform: 'uppercase', fontWeight: 400 }}>OMEN LABS</span>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: `${7 * s}px` }}>
-        <span style={{ color: '#000', fontSize: `${12 * s}pt`, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1, fontFamily: "'Space Grotesk', sans-serif", flexShrink: 0 }}>{product.name}</span>
-        <DoseBox dose={product.dose} fontPt={6} padMM={1.2} scale={s} color="#000" border="#333" />
-      </div>
-
-      <div style={{ height: `${1 * s}px`, backgroundColor: '#CCC' }} />
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ color: '#555', fontSize: `${4 * s}pt`, fontFamily: "'IBM Plex Mono', monospace", letterSpacing: '0.1em', textTransform: 'uppercase' }}>PURITY ≥{product.purity}% · RESEARCH USE ONLY</span>
-        <span style={{ color: '#999', fontSize: `${3.5 * s}pt`, fontFamily: "'IBM Plex Mono', monospace", letterSpacing: '0.06em' }}>OmenLabs.co</span>
-      </div>
-    </div>
-  );
-}
 
 // ─── PDF helper ────────────────────────────────────────────────────────────
 async function renderLabel(WhiteComponent, product, pxW, pxH, opts) {
@@ -223,8 +162,30 @@ async function generatePNG({ product, DarkComponent, suffix }) {
   a.click();
 }
 
-async function generatePDF({ product, WhiteComponent, pxW, pxH, wMM, hMM, orientation, suffix }) {
-  const canvas = await renderLabel(WhiteComponent, product, pxW, pxH);
+// Print file = the on-screen black label, flipped for white ribbon: every part
+// that shows up light on the black label (text, logo, line, dose pill) becomes
+// solid black ("lay ribbon here"), and the label background becomes white.
+// Built from the same component as the preview, so the print can't drift from
+// what's shown. Hard threshold, no greys: the printer drops or dithers greys.
+// The label's faint outer outline (~30 luminance) stays below the cut-off; the
+// faintest real mark, the divider (~50), is above it.
+const RIBBON_CUTOFF = 38;
+function toRibbonMask(canvas) {
+  const ctx = canvas.getContext('2d');
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) * (d[i + 3] / 255);
+    const ink = d[i + 3] > 127 && lum > RIBBON_CUTOFF;
+    const v = ink ? 0 : 255;
+    d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+}
+
+async function generatePDF({ product, DarkComponent, wMM, hMM, orientation, suffix }) {
+  const canvas = toRibbonMask(await renderLabel(DarkComponent, product, 0, 0, { background: null, scale: 600 / 96 }));
   const imgData = canvas.toDataURL('image/png');
   const doc = new jsPDF({ orientation, unit: 'mm', format: [wMM, hMM] });
   doc.addImage(imgData, 'PNG', 0, 0, wMM, hMM);
@@ -318,9 +279,9 @@ export default function LabelPrint() {
     const key = `${product.name}-${product.dose}-${tab}`;
     setPdfLoading(key);
     if (is40) {
-      await generatePDF({ product, WhiteComponent: Label40White, pxW: PX_W40, pxH: PX_H40, wMM: W40, hMM: H40, orientation: 'landscape', suffix: '40x20mm' });
+      await generatePDF({ product, DarkComponent: Label40Dark, wMM: W40, hMM: H40, orientation: 'landscape', suffix: '40x20mm' });
     } else {
-      await generatePDF({ product, WhiteComponent: Label30White, pxW: PX_W30, pxH: PX_H30, wMM: W30, hMM: H30, orientation: 'landscape', suffix: '50x30mm' });
+      await generatePDF({ product, DarkComponent: Label30Dark, wMM: W30, hMM: H30, orientation: 'landscape', suffix: '50x30mm' });
     }
     setPdfLoading(null);
   };
