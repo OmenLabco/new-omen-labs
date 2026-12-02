@@ -31,14 +31,16 @@ function svgToImage(svg, color) {
   return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src; });
 }
 
-export async function domToCanvas(root, width, height, background = '#ffffff') {
+// scale: draw at N× the on-screen size (sharp PNGs of small mm-sized labels).
+// background: null keeps the canvas transparent (rounded corners stay clear).
+export async function domToCanvas(root, width, height, { background = '#ffffff', scale = 1 } = {}) {
   await document.fonts?.ready;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(width);
-  canvas.height = Math.round(height);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.scale(scale, scale);
   const R = root.getBoundingClientRect();
   const rel = (r) => ({ x: r.left - R.left, y: r.top - R.top, w: r.width, h: r.height });
 

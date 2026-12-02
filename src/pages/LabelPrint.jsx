@@ -194,7 +194,7 @@ function Label30White({ product }) {
 }
 
 // ─── PDF helper ────────────────────────────────────────────────────────────
-async function renderLabel(WhiteComponent, product, pxW, pxH) {
+async function renderLabel(WhiteComponent, product, pxW, pxH, opts) {
   const container = document.createElement('div');
   container.style.cssText = `position:fixed;top:-9999px;left:-9999px;width:${pxW}px;height:${pxH}px;`;
   document.body.appendChild(container);
@@ -203,15 +203,20 @@ async function renderLabel(WhiteComponent, product, pxW, pxH) {
   root.render(<WhiteComponent product={product} />);
   await document.fonts?.ready;
   await new Promise(r => setTimeout(r, 600));
-  const canvas = await domToCanvas(container.firstChild, pxW, pxH);
+  const node = container.firstChild;
+  const r = node.getBoundingClientRect();
+  // Dark (on-screen) labels are mm-sized; draw them at their real size × scale.
+  const canvas = await domToCanvas(node, opts ? r.width : pxW, opts ? r.height : pxH, opts);
   root.unmount();
   document.body.removeChild(container);
   return canvas;
 }
 const fileBase = (product, suffix) => `${product.name.replace(/\s+/g, '_')}_${product.dose.replace(/[^a-z0-9]+/gi, '-')}_${suffix}`;
 
-async function generatePNG({ product, WhiteComponent, pxW, pxH, suffix }) {
-  const canvas = await renderLabel(WhiteComponent, product, pxW, pxH);
+// PNG = the label exactly as shown on screen (black label, white text), at
+// print resolution (~600 dpi), transparent outside the rounded corners.
+async function generatePNG({ product, DarkComponent, suffix }) {
+  const canvas = await renderLabel(DarkComponent, product, 0, 0, { background: null, scale: 600 / 96 });
   const a = document.createElement('a');
   a.href = canvas.toDataURL('image/png');
   a.download = `${fileBase(product, suffix)}.png`;
@@ -224,7 +229,7 @@ async function generatePDF({ product, WhiteComponent, pxW, pxH, wMM, hMM, orient
   const doc = new jsPDF({ orientation, unit: 'mm', format: [wMM, hMM] });
   doc.addImage(imgData, 'PNG', 0, 0, wMM, hMM);
   // Dose in the name: several products come in more than one size.
-  doc.save(`${fileBase(product, suffix)}.pdf`);
+  doc.save(`${fileBase(product, suffix)}_print.pdf`);
 }
 
 // ─── Brand asset SVG export (transparent background) ──────────────────────
@@ -304,8 +309,8 @@ export default function LabelPrint() {
   const handleDownloadPNG = async (product) => {
     const key = `png-${product.name}-${product.dose}-${tab}`;
     setPdfLoading(key);
-    if (is40) await generatePNG({ product, WhiteComponent: Label40White, pxW: PX_W40, pxH: PX_H40, suffix: '40x20mm' });
-    else await generatePNG({ product, WhiteComponent: Label30White, pxW: PX_W30, pxH: PX_H30, suffix: '50x30mm' });
+    if (is40) await generatePNG({ product, DarkComponent: Label40Dark, suffix: '40x20mm' });
+    else await generatePNG({ product, DarkComponent: Label30Dark, suffix: '50x30mm' });
     setPdfLoading(null);
   };
 
@@ -387,6 +392,11 @@ export default function LabelPrint() {
           ))}
         </div>
 
+        <p className="mb-4 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+          <strong className="text-foreground">PNG</strong> saves the label exactly as shown.{' '}
+          <strong className="text-foreground">Print file (PDF)</strong> is what to send to the Niimbot: with white ribbon on black labels the printer lays ribbon wherever the file is dark, so it's the same design in black on white.
+        </p>
+
         {/* Label list */}
         <div className="flex flex-col gap-3">
           {PRODUCTS.map((p) => {
@@ -414,7 +424,7 @@ export default function LabelPrint() {
                     disabled={pdfLoading === key}
                     className="flex items-center gap-1.5 h-9 px-4 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-black/20 transition-colors disabled:opacity-50"
                   >
-                    {pdfLoading === key ? 'Generating…' : 'PDF'}
+                    {pdfLoading === key ? 'Generating…' : 'Print file (PDF)'}
                   </button>
                   <button
                     onClick={() => handlePrint(p)}
