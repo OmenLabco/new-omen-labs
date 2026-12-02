@@ -58,6 +58,23 @@ async function ensureSchema(env) {
   schemaReady = true;
 }
 
+// Networks where one IP is shared by many unrelated people: iCloud Private
+// Relay (egress via Cloudflare, Akamai and Fastly), Cloudflare WARP, and the big
+// US mobile carriers (carrier-grade NAT). A scanner using one of these must not
+// get the address banned, or real shoppers behind it are locked out for days.
+// Their hits are still logged; they're just never banned, and an existing ban
+// on such an address is ignored for visitors coming from these networks.
+// Matched on Cloudflare's ASN for the request (request.cf.asn).
+const SHARED_ASNS = new Set([
+  13335, 209242,       // Cloudflare (Private Relay egress, WARP)
+  36183, 20940, 16625, // Akamai (36183 = Akamai Private Relay)
+  54113,               // Fastly (Private Relay egress)
+  21928,               // T-Mobile USA
+  22394, 6167,         // Verizon Wireless
+  20057, 7018,         // AT&T Mobility / AT&T
+]);
+export const sharedNetwork = (request) => SHARED_ASNS.has(Number(request.cf?.asn));
+
 const allowList = (env) => new Set(String(env.HONEYPOT_ALLOW_IPS || '').split(',').map((s) => s.trim()).filter(Boolean));
 
 let cache = { at: 0, set: new Set() };
@@ -74,7 +91,7 @@ async function bannedSet(env) {
 export async function isBanned(request, env) {
   if (!env.DB) return false;
   const ip = clientIp(request);
-  if (ip === 'unknown' || allowList(env).has(ip)) return false;
+  if (ip === 'unknown' || allowList(env).has(ip) || sharedNetwork(request)) return false;
   return (await bannedSet(env)).has(ip);
 }
 
@@ -89,7 +106,7 @@ export async function logEvent(request, env, kind, detail = '') {
 
 export async function banIp(request, env, reason) {
   const ip = clientIp(request);
-  if (!env.DB || ip === 'unknown' || allowList(env).has(ip)) return false;
+  if (!env.DB || ip === 'unknown' || allowList(env).has(ip) || sharedNetwork(request)) return false;
   try {
     await ensureSchema(env);
     const now = Date.now();
@@ -109,7 +126,7 @@ export async function honeypotGate(request, env, pathname) {
     return new Response('Access denied.', { status: 403, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } });
   }
   if (isDecoyPath(pathname)) {
-    await logEvent(request, env, 'decoy_path', `${request.method} ${pathname}`);
+    await logEvent(request, env, 'decoy_path', `${request.method} ${pathname}${sharedNetwork(request) ? ` (shared network ${request.cf?.asOrganization || request.cf?.asn}, not banned)` : ''}`);
     await banIp(request, env, `Requested decoy ${pathname}`);
     return notFound();
   }
