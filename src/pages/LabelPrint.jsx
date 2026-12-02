@@ -28,6 +28,8 @@ const PRODUCTS = [
   { name: 'MT-1',            dose: '10mg',     purity: '99.3', category: 'Aesthetics',  lot: 'OL-2026-022' },
   { name: 'MT-2',            dose: '10mg',     purity: '99.3', category: 'Aesthetics',  lot: 'OL-2026-023' },
   { name: 'Adamax',          dose: '10mg',     purity: '99.1', category: 'Longevity',   lot: 'OL-2026-024' },
+  { name: 'Ipamorelin',      dose: '5mg',      purity: '99.3', category: 'Performance', lot: 'OL-2026-025' },
+  { name: 'Ipamorelin',      dose: '10mg',     purity: '99.3', category: 'Performance', lot: 'OL-2026-026' },
 ];
 
 const SCALE = 4;
@@ -192,7 +194,8 @@ async function generatePDF({ product, WhiteComponent, pxW, pxH, wMM, hMM, orient
   const imgData = canvas.toDataURL('image/png');
   const doc = new jsPDF({ orientation, unit: 'mm', format: [wMM, hMM] });
   doc.addImage(imgData, 'PNG', 0, 0, wMM, hMM);
-  doc.save(`${product.name.replace(/\s+/g, '_')}_${suffix}.pdf`);
+  // Dose in the name: several products come in more than one size.
+  doc.save(`${product.name.replace(/\s+/g, '_')}_${product.dose.replace(/[^a-z0-9]+/gi, '-')}_${suffix}.pdf`);
 }
 
 // ─── Brand asset SVG export (transparent background) ──────────────────────
@@ -270,7 +273,7 @@ export default function LabelPrint() {
   };
 
   const handleDownloadPDF = async (product) => {
-    const key = `${product.name}-${tab}`;
+    const key = `${product.name}-${product.dose}-${tab}`;
     setPdfLoading(key);
     if (is40) {
       await generatePDF({ product, WhiteComponent: Label40White, pxW: PX_W40, pxH: PX_H40, wMM: W40, hMM: H40, orientation: 'landscape', suffix: '40x20mm' });
@@ -350,9 +353,9 @@ export default function LabelPrint() {
         {/* Label list */}
         <div className="flex flex-col gap-3">
           {PRODUCTS.map((p) => {
-            const key = `${p.name}-${tab}`;
+            const key = `${p.name}-${p.dose}-${tab}`;
             return (
-              <div key={p.name} className="flex items-center gap-6 p-4 rounded-xl border border-border bg-card hover:border-black/10 transition-colors">
+              <div key={`${p.name}-${p.dose}`} className="flex items-center gap-6 p-4 rounded-xl border border-border bg-card hover:border-black/10 transition-colors">
                 <div className="shrink-0">
                   {is40 ? <Label40Dark product={p} /> : <Label30Dark product={p} />}
                 </div>
