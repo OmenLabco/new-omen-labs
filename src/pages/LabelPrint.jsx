@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import OmenLogo from '../components/OmenLogo';
 import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { domToCanvas } from '../lib/domToCanvas';
 
 const PRODUCTS = [
   { name: 'GLP-3 RT',          dose: '5mg',      purity: '99.5', category: 'Performance', lot: 'OL-2026-001' },
@@ -33,6 +33,27 @@ const PRODUCTS = [
 ];
 
 const SCALE = 4;
+const PT = 96 / 72;   // px per pt
+const MM = 96 / 25.4; // px per mm
+
+// The dose box. Centred with a fixed height and a matching line-height rather
+// than flexbox: html2canvas (which renders the PDF/PNG exports) ignores flex
+// centring for text and draws it low in the box. Exports now go through
+// lib/domToCanvas, which draws at the browser's own positions.
+function DoseBox({ dose, fontPt, scale = 1, color, border, borderMM = 0.35, padMM = 1, radiusMM = 1.5 }) {
+  const font = fontPt * PT * scale;
+  const b = Math.max(1, borderMM * MM * scale);
+  const h = Math.round(font * 1.7);
+  return (
+    <div style={{
+      display: 'block', boxSizing: 'border-box', flexShrink: 0,
+      height: h, lineHeight: `${h - 2 * b}px`, padding: `0 ${padMM * MM * scale}px`,
+      border: `${b}px solid ${border}`, borderRadius: radiusMM * MM * scale,
+      color, fontSize: font, fontWeight: 600, fontFamily: "'IBM Plex Mono', monospace",
+      whiteSpace: 'nowrap', textAlign: 'center',
+    }}>{dose}</div>
+  );
+}
 
 // ─── 40×20mm (landscape) ───────────────────────────────────────────────────
 const W40 = 40, H40 = 20;
@@ -57,7 +78,7 @@ function Label40Dark({ product }) {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '2mm' }}>
         <span style={{ color: '#FFF', fontSize: '10pt', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1, fontFamily: "'Space Grotesk', sans-serif", flexShrink: 0 }}>{product.name}</span>
-        <span style={{ color: '#FFF', fontSize: '5pt', fontWeight: 600, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: 'nowrap', border: '0.35mm solid rgba(255,255,255,0.5)', borderRadius: '1.5mm', padding: '0.5mm 1mm', display: 'inline-flex', alignItems: 'center', lineHeight: 'normal', flexShrink: 0 }}>{product.dose}</span>
+        <DoseBox dose={product.dose} fontPt={5} color="#FFF" border="rgba(255,255,255,0.5)" />
       </div>
       <div style={{ height: '0.2mm', backgroundColor: 'rgba(255,255,255,0.18)', margin: '0.8mm 0 0.5mm' }} />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -87,7 +108,7 @@ function Label40White({ product }) {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: `${6 * s}px` }}>
         <span style={{ color: '#000', fontSize: `${10 * s}pt`, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1, fontFamily: "'Space Grotesk', sans-serif", flexShrink: 0 }}>{product.name}</span>
-        <span style={{ color: '#000', fontSize: `${5 * s}pt`, fontWeight: 600, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: 'nowrap', border: `${1 * s}px solid #333`, borderRadius: `${4 * s}px`, padding: `${1.5 * s}px ${3 * s}px`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, flexShrink: 0 }}>{product.dose}</span>
+        <DoseBox dose={product.dose} fontPt={5} scale={s} color="#000" border="#333" />
       </div>
       <div style={{ height: `${1 * s}px`, backgroundColor: '#CCC', margin: `${2 * s}px 0` }} />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -124,7 +145,7 @@ function Label30Dark({ product }) {
       {/* Middle: name + dose */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '2.5mm' }}>
         <span style={{ color: '#FFF', fontSize: '12pt', fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1, fontFamily: "'Space Grotesk', sans-serif", flexShrink: 0 }}>{product.name}</span>
-        <span style={{ color: '#FFF', fontSize: '6pt', fontWeight: 600, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: 'nowrap', border: '0.35mm solid rgba(255,255,255,0.5)', borderRadius: '1.5mm', padding: '0.6mm 1.2mm', display: 'inline-flex', alignItems: 'center', lineHeight: 'normal', flexShrink: 0 }}>{product.dose}</span>
+        <DoseBox dose={product.dose} fontPt={6} padMM={1.2} color="#FFF" border="rgba(255,255,255,0.5)" />
       </div>
 
       {/* Hairline */}
@@ -159,7 +180,7 @@ function Label30White({ product }) {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: `${7 * s}px` }}>
         <span style={{ color: '#000', fontSize: `${12 * s}pt`, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1, fontFamily: "'Space Grotesk', sans-serif", flexShrink: 0 }}>{product.name}</span>
-        <span style={{ color: '#000', fontSize: `${6 * s}pt`, fontWeight: 600, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: 'nowrap', border: `${1 * s}px solid #333`, borderRadius: `${4 * s}px`, padding: `${1.5 * s}px ${4 * s}px`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, flexShrink: 0 }}>{product.dose}</span>
+        <DoseBox dose={product.dose} fontPt={6} padMM={1.2} scale={s} color="#000" border="#333" />
       </div>
 
       <div style={{ height: `${1 * s}px`, backgroundColor: '#CCC' }} />
@@ -173,29 +194,37 @@ function Label30White({ product }) {
 }
 
 // ─── PDF helper ────────────────────────────────────────────────────────────
-async function generatePDF({ product, WhiteComponent, pxW, pxH, wMM, hMM, orientation, suffix }) {
+async function renderLabel(WhiteComponent, product, pxW, pxH) {
   const container = document.createElement('div');
   container.style.cssText = `position:fixed;top:-9999px;left:-9999px;width:${pxW}px;height:${pxH}px;`;
   document.body.appendChild(container);
-
   const { createRoot } = await import('react-dom/client');
   const root = createRoot(container);
   root.render(<WhiteComponent product={product} />);
+  await document.fonts?.ready;
   await new Promise(r => setTimeout(r, 600));
-
-  const canvas = await html2canvas(container.firstChild, {
-    scale: 1, useCORS: true, backgroundColor: '#ffffff',
-    width: pxW, height: pxH, logging: false,
-  });
-
+  const canvas = await domToCanvas(container.firstChild, pxW, pxH);
   root.unmount();
   document.body.removeChild(container);
+  return canvas;
+}
+const fileBase = (product, suffix) => `${product.name.replace(/\s+/g, '_')}_${product.dose.replace(/[^a-z0-9]+/gi, '-')}_${suffix}`;
 
+async function generatePNG({ product, WhiteComponent, pxW, pxH, suffix }) {
+  const canvas = await renderLabel(WhiteComponent, product, pxW, pxH);
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = `${fileBase(product, suffix)}.png`;
+  a.click();
+}
+
+async function generatePDF({ product, WhiteComponent, pxW, pxH, wMM, hMM, orientation, suffix }) {
+  const canvas = await renderLabel(WhiteComponent, product, pxW, pxH);
   const imgData = canvas.toDataURL('image/png');
   const doc = new jsPDF({ orientation, unit: 'mm', format: [wMM, hMM] });
   doc.addImage(imgData, 'PNG', 0, 0, wMM, hMM);
   // Dose in the name: several products come in more than one size.
-  doc.save(`${product.name.replace(/\s+/g, '_')}_${product.dose.replace(/[^a-z0-9]+/gi, '-')}_${suffix}.pdf`);
+  doc.save(`${fileBase(product, suffix)}.pdf`);
 }
 
 // ─── Brand asset SVG export (transparent background) ──────────────────────
@@ -270,6 +299,14 @@ export default function LabelPrint() {
   const handlePrint = (product) => {
     setSelected({ product, size: tab });
     setTimeout(() => { window.print(); }, 50);
+  };
+
+  const handleDownloadPNG = async (product) => {
+    const key = `png-${product.name}-${product.dose}-${tab}`;
+    setPdfLoading(key);
+    if (is40) await generatePNG({ product, WhiteComponent: Label40White, pxW: PX_W40, pxH: PX_H40, suffix: '40x20mm' });
+    else await generatePNG({ product, WhiteComponent: Label30White, pxW: PX_W30, pxH: PX_H30, suffix: '50x30mm' });
+    setPdfLoading(null);
   };
 
   const handleDownloadPDF = async (product) => {
@@ -365,6 +402,13 @@ export default function LabelPrint() {
                   <p className="mt-0.5">LOT: {p.lot}</p>
                 </div>
                 <div className="shrink-0 flex items-center gap-2">
+                  <button
+                    onClick={() => handleDownloadPNG(p)}
+                    disabled={pdfLoading === `png-${key}`}
+                    className="flex items-center gap-1.5 h-9 px-4 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-black/20 transition-colors disabled:opacity-50"
+                  >
+                    {pdfLoading === `png-${key}` ? 'Generating…' : 'PNG'}
+                  </button>
                   <button
                     onClick={() => handleDownloadPDF(p)}
                     disabled={pdfLoading === key}
